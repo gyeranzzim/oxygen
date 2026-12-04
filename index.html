@@ -26,6 +26,7 @@ const FORKS=[['대동맥활','오른관상동맥'],['팔머리동맥','왼총경
 ['속목동맥 본줄기','앞맥락막동맥'],['오른중대뇌동맥','오른앞대뇌동맥'],['중대뇌동맥 본줄기','가쪽렌즈핵선조체동맥'],
 ['중대뇌동맥 상부분지','중대뇌동맥 하부분지']];
 
+const DEV={'1':'Stage0','2':'Vessel'}; // 개발용 단축키 (출시 전 삭제)
 const Save={key:'o2save',
  load(){try{return JSON.parse(localStorage.getItem(this.key))}catch(e){return null}},
  set(d){try{localStorage.setItem(this.key,JSON.stringify(d))}catch(e){}},
@@ -71,8 +72,13 @@ class UI extends Phaser.Scene{constructor(){super('UI')}
   this.dlg=this.add.container(0,0,[pf,this.pTx,box,this.nm,this.tx,arr]).setDepth(50).setVisible(false);
   this.input.on('pointerdown',()=>this.adv());
   this.input.keyboard.on('keydown',e=>{if(['Space','Enter','KeyZ'].includes(e.code))this.adv();
-   if(this.ch&&/^[1-9]$/.test(e.key)){const f=this.chFns[+e.key-1];f&&this.pick(f)}});
+   if(this.ch&&/^[1-9]$/.test(e.key)){const f=this.chFns[+e.key-1];f&&this.pick(f)}
+   else if(!this.ch&&DEV[e.key])this.devJump(DEV[e.key])});
   this.ready=true}
+ // [개발용] 숫자키로 스테이지 바로 이동
+ devJump(key){this.reset();if(key==='Stage0')Save.set({stage:'Stage0',cp:40});
+  ['Title','Prologue','Stage0','Vessel'].forEach(k=>{if(k!==key)this.scene.stop(k)});
+  if(this.scene.isActive(key))this.scene.get(key).scene.restart();else this.scene.launch(key)}
  reset(){this.pad([]);this.setHint('');this.q=[];this.dOn=false;this.dlg.setVisible(false);
   if(this.ch){this.ch.forEach(o=>o.destroy());this.ch=null}this.over.forEach(o=>o.destroy());this.over=[];this.time.removeAllEvents();this.busy=false}
  pad(defs){this.btns.forEach(b=>b.destroy());this.btns=[];this.st={};
