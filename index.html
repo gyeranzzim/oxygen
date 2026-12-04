@@ -247,8 +247,8 @@ class Trachea extends Phaser.Scene{constructor(){super('Trachea')}
   cam.startFollow(p,true,.12,.12);
   this.physics.add.overlap(p,walls,()=>this.die());this.physics.add.overlap(p,this.slimes,()=>this.die());
   this.physics.add.overlap(this.shots,this.slimes,(a,b)=>{a.destroy();b.destroy()});
-  const cpY=120+8*GAP-12,f=this.physics.add.staticImage(WR-24,cpY,'flag');
-  this.physics.add.overlap(p,f,()=>{if(this.cp[1]!==cpY){this.cp=[WR-24,cpY];Save.set({stage:'Trachea',cp:this.cp});ui.toast('체크포인트 저장')}});
+  const cpY=120+8*GAP-12,cpX=Math.round((holes[8]+HOLE+WR)/2),f=this.physics.add.staticImage(cpX,cpY,'flag');
+  this.physics.add.overlap(p,f,()=>{if(this.cp[1]!==cpY){this.cp=[cpX,cpY];Save.set({stage:'Trachea',cp:this.cp});ui.toast('체크포인트 저장')}});
   const door=this.add.rectangle(FW/2,WH-60,26,40,0xffd1ec).setStrokeStyle(2,0xffffff);this.physics.add.existing(door,true);
   this.physics.add.overlap(p,door,()=>{if(this.done)return;this.done=true;ui.setHint('');cam.fadeOut(500);cam.once('camerafadeoutcomplete',()=>this.scene.start('Bronchi'))});
   this.zones=[]; // 가이드 텍스트 없음 (튜토리얼은 Stage 0만)
