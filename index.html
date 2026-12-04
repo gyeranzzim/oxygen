@@ -80,6 +80,12 @@ class UI extends Phaser.Scene{constructor(){super('UI')}
   opts.forEach(([lb,fn],i)=>o.push(this.add.text(W/2,250+i*80,`${i+1}. ${lb}`,{...SYS,backgroundColor:'#000a',padding:{x:28,y:12}})
    .setOrigin(.5).setInteractive().on('pointerdown',()=>this.pick(fn))));
   o.forEach(x=>x.setDepth(60));this.ch=o;this.chFns=opts.map(x=>x[1])}
+ // 안내창: 화면 중앙에 띄우고 아무 키/터치로 닫힘
+ notice(msg,done){this.busy=true;
+  const o=[this.add.rectangle(W/2,H/2,W,H,0x000000,.4).setInteractive(),this.add.text(W/2,H/2,msg,{...SYS,align:'center',lineSpacing:10}).setOrigin(.5)];
+  o.forEach(x=>{x.setDepth(65);this.over.push(x)});
+  const close=()=>{o.forEach(x=>x.destroy());this.busy=false;done&&done()};
+  this.time.delayedCall(300,()=>{this.input.once('pointerdown',close);this.input.keyboard.once('keydown',close)})}
  // 사망: 빨간 화면 + 중앙 빨간 글씨
  death(msg,done,ms=1500){this.busy=true;
   const r=this.add.rectangle(W/2,H/2,W,H,0xff0022,0).setDepth(70);
@@ -115,7 +121,7 @@ class Prologue extends Phaser.Scene{constructor(){super('Prologue')}
   this.add.text(W-20,16,'SKIP ▶▶',SYS).setOrigin(1,0).setDepth(9).setInteractive().on('pointerdown',()=>this.end());
   this.input.on('pointerdown',()=>this.tap());this.input.keyboard.on('keydown-SPACE',()=>this.tap());
   this.step()}
- tap(){if(this.wait&&!this.ui.busy&&this.time.now-this.t>250)this.step()}
+ tap(){if(this.ended)return;if(this.wait&&!this.ui.busy&&this.time.now-this.t>250)this.step()}
  show(s){this.bg.setFillStyle(s.bg);this.cap.setText(s.cap||'').setColor(s.c||'#fff');this.sub.setText(s.sub||'').setColor(s.c||'#fff')}
  step(){this.t=this.time.now;const s=PRO[++this.i];this.wait=false;
   if(!s)return this.ui.say([{n:'???',t:'…들리나? 너는 지금 산소호흡기 속 산소에 깃들어 있다.'},{n:'???',t:'몸을 되찾고 싶다면, 뇌까지 와라.'}],()=>this.end());
@@ -189,7 +195,7 @@ class Vessel extends Phaser.Scene{constructor(){super('Vessel')}
   this.dots=[];for(let i=0;i<50;i++){const d=this.add.circle(Math.random()*W,Phaser.Math.Between(this.top,this.bot),Phaser.Math.Between(2,6),0xff8a8a,.25);d.k=.4+Math.random()*.6;this.dots.push(d)}
   this.add.rectangle(W/2,30,W,60,0x9b2c3a).setDepth(8);this.add.rectangle(W/2,H-30,W,60,0x9b2c3a).setDepth(8);
   this.rbc=this.add.image(200,this.mid,'rbc').setScale(2).setDepth(5);this.o=this.add.image(200,this.mid-24,'o2').setScale(2).setDepth(6);
-  Object.assign(this,{gauge:1,stopping:false,lock:false,idx:0,spawned:0,dist:0,nextFork:1400,lastFork:-999,nextClot:500,objs:[],running:true});
+  Object.assign(this,{gauge:1,stopping:false,lock:false,idx:0,spawned:0,dist:0,nextFork:1400,lastFork:-999,nextClot:500,objs:[],running:false,forkTut:false});
   this.add.text(20,18,'정지',{...F,fontSize:'18px'}).setDepth(9);
   this.add.rectangle(70,29,204,18,0x000000).setOrigin(0,.5).setDepth(9);
   this.gb=this.add.rectangle(72,29,200,14,0x66ccff).setOrigin(0,.5).setDepth(9);
@@ -197,10 +203,9 @@ class Vessel extends Phaser.Scene{constructor(){super('Vessel')}
   this.info=this.add.text(W-20,H-46,'',{...F,fontSize:'18px'}).setOrigin(1,0).setDepth(9);
   this.k=this.input.keyboard.createCursorKeys();this.kS=this.input.keyboard.addKey('S');
   ui.pad([['U',90,H-190,'▲'],['D',90,H-80,'▼'],['S',W-100,H-110,'정지']]);
-  ui.setHint('▲▼ 로 위아래 이동');ui.time.delayedCall(2200,()=>ui.setHint('정지 버튼: 혈류를 멈춰요 (최대 3초, 연타는 손해)'));
+  ui.notice('▲▼ : 위아래로 이동\n정지 : 혈류를 잠시 멈춰요 (최대 2초)\n정지를 시작할 때마다 게이지가 추가로 닳아요\n\n아무 키나 눌러 시작',()=>this.running=true);
  }
  spawnFork(){const [ok,ng]=FORKS[this.spawned++],up=Math.random()<.5,x=W+40;
-  if(this.spawned===1)this.ui.setHint('목표로 가는 혈관 쪽으로 들어가세요');
   const div=this.add.rectangle(x,this.mid,360,36,0x9b2c3a).setOrigin(0,.5).setDepth(4);
   const a=this.add.text(x+20,this.mid-70,up?ok:ng,LB).setOrigin(0,.5).setDepth(7),b=this.add.text(x+20,this.mid+70,up?ng:ok,LB).setOrigin(0,.5).setDepth(7);
   [a,b].forEach(l=>l.setResolution(2).texture.setFilter(Phaser.Textures.FilterMode.LINEAR)); // 부드럽게 보간
@@ -211,11 +216,11 @@ class Vessel extends Phaser.Scene{constructor(){super('Vessel')}
   this.gb.width=200*this.gauge;this.info.setText(`갈림길 ${this.idx}/${FORKS.length}`);
   if(!this.running||this.ui.busy)return;
   const t=this.ui.st,k=this.k,ws=this.kS.isDown||t.S;
-  // 정지 게이지: 시작 시 0.15 소모, 정지 중 3초에 전부 소모, 평소 회복. 바닥나면 버튼을 뗄 때까지 잠김
+  // 정지 게이지: 시작 시 0.15 소모, 정지 중 2초에 전부 소모, 평소 회복. 바닥나면 버튼을 뗄 때까지 잠김
   if(this.lock&&!ws)this.lock=false;
   if(ws&&!this.stopping&&!this.lock&&this.gauge>.15){this.stopping=true;this.gauge-=.15}
   if(!ws)this.stopping=false;
-  if(this.stopping){this.gauge-=dt/3;if(this.gauge<=0){this.gauge=0;this.stopping=false;this.lock=true}}
+  if(this.stopping){this.gauge-=dt/2;if(this.gauge<=0){this.gauge=0;this.stopping=false;this.lock=true}}
   else this.gauge=Math.min(1,this.gauge+dt*.25);
   this.gb.fillColor=this.stopping?0xffcc33:0x66ccff;
   const v=this.stopping?0:360+this.idx*20;
@@ -227,10 +232,12 @@ class Vessel extends Phaser.Scene{constructor(){super('Vessel')}
   if(this.dist>=this.nextClot){if(this.nextFork-this.dist>260&&this.dist-this.lastFork>420)this.spawnClot();this.nextClot+=300+Math.random()*250}
   for(const o of this.objs){o.x-=v*dt;o.parts.forEach(([g,dx])=>g.x=o.x+dx);
    if(o.type==='clot'&&Math.abs(o.x-this.rbc.x)<50&&Math.abs(o.y-y)<45)return this.fail('혈전에 부딪혔다!');
+   if(o.type==='fork'&&!this.forkTut&&o.x<=this.rbc.x+300){this.forkTut=true;this.running=false;
+    return this.ui.notice('갈림길이에요!\n목표(오른중대뇌동맥 상부분지)로 가는\n혈관 이름이 적힌 쪽으로 들어가세요\n틀리면 심장으로 되돌아가요\n\n아무 키나 눌러 계속',()=>this.running=true)}
    if(o.type==='fork'&&!o.done&&o.x<=this.rbc.x+40){o.done=true;
     if(Math.abs(y-this.mid)<40)return this.fail('혈관 벽에 부딪혔다!');
     if((y<this.mid?'U':'D')!==o.ans)return this.fail('길을 잘못 들어 헤매다가\n심장으로 되돌아왔습니다!');
-    this.idx++;if(this.idx===1)this.ui.setHint('');this.ui.toast('통과!');if(this.idx===FORKS.length)return this.clear()}}
+    this.idx++;this.ui.toast('통과!');if(this.idx===FORKS.length)return this.clear()}}
   this.objs=this.objs.filter(o=>{if(o.x+o.w<-20){o.parts.forEach(([g])=>g.destroy());return false}return true});
  }
  fail(msg){this.running=false;this.cameras.main.shake(200,.01);this.ui.death(msg,()=>this.scene.restart(),1800)}
