@@ -218,7 +218,7 @@ class Stage0 extends Phaser.Scene{constructor(){super('Stage0')}
 class Trachea extends Phaser.Scene{constructor(){super('Trachea')}
  create(){const ui=this.ui=this.scene.get('UI');ui.reset();
   const WL=40,WR=440,FW=480,WH=1820,HOLE=48;
-  const sv=Save.load();this.cp=(sv&&sv.stage==='Trachea'&&sv.cp)||[240,60];Save.set({stage:'Trachea',cp:this.cp});
+  const sv=Save.load();this.cp=(sv&&sv.stage==='Trachea'&&Array.isArray(sv.cp)&&sv.cp)||[240,60];Save.set({stage:'Trachea',cp:this.cp});
   const cam=this.cameras.main;cam.setBackgroundColor('#3a1e2a').setZoom(2).setBounds(0,0,FW,WH);
   this.physics.world.gravity.y=900;this.physics.world.setBounds(0,0,FW,WH+200);
   for(let y=0;y<WH;y+=40)this.add.rectangle(FW/2,y,WR-WL,14,0x5a2e40,.35); // 연골 고리 느낌 배경(임시)
