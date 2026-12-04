@@ -260,7 +260,7 @@ class Trachea extends Phaser.Scene{constructor(){super('Trachea')}
   this.pv.setPosition(p.x,p.y-2+Math.sin(time/250)*1.5).setFlipX(this.dir<0);
   this.slimes.children.iterate(sl=>{if(!sl)return;const here=p.y>sl.fy-this.GAP+4&&p.y<sl.fy&&!this.dead;
    if(!here)sl.ch=false;else if(p.body.blocked.down)sl.ch=true;
-   if(sl.ch){const dx=p.x-sl.x;if(Math.abs(dx)>2)sl.d=Math.sign(dx);sl.x=Phaser.Math.Clamp(sl.x+Math.sign(dx)*Math.min(Math.abs(dx),55*dt),sl.lo,sl.hi)} // 추적: 55px/s (순찰 20~25px/s보다 확실히 빠르게)
+   if(sl.ch){const dx=p.x-sl.x;if(Math.abs(dx)>2)sl.d=Math.sign(dx);sl.x=Phaser.Math.Clamp(sl.x+Math.sign(dx)*Math.min(Math.abs(dx),75*dt),sl.lo,sl.hi)} // 추적: 55px/s (순찰 20~25px/s보다 확실히 빠르게)
    else{sl.x+=sl.d*sl.v*dt;if(sl.x>=sl.hi){sl.x=sl.hi;sl.d=-1}if(sl.x<=sl.lo){sl.x=sl.lo;sl.d=1}} // 순찰
    sl.setFlipX(sl.d<0);if(sl.ch)sl.clearTint();else sl.setTint(0x9ab8d0)});
   if(ui.busy||this.dead||this.done){p.setVelocityX(0);return}
