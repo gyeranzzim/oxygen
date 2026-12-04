@@ -15,8 +15,8 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none
 <div id="game"></div><div id="rot">가로로 돌려주세요 ↻</div>
 <script>
 const W=960,H=540,G=230; // G: Stage0 지면 높이(월드 좌표, 화면 2배 확대)
-const F={fontFamily:'Galmuri11, sans-serif',fontSize:'22px',color:'#fff'};
-const SYS={...F,fontSize:'26px',stroke:'#000',strokeThickness:5};       // 시스템 메시지: 흰 글씨+검은 테두리
+const F={fontFamily:'Galmuri11, sans-serif',fontSize:'24px',color:'#fff'};
+const SYS={...F,fontSize:'24px',stroke:'#000',strokeThickness:5};       // 시스템 메시지: 흰 글씨+검은 테두리
 const LB={...F,stroke:'#000',strokeThickness:4,backgroundColor:'#0008',padding:{x:6,y:3}};
 
 // 혈관 B 갈림길 [정답, 오답] — 사용자 잠정 경로표. 구현 전 해부학 재검증 필요
@@ -44,6 +44,18 @@ function makeTex(s){if(s.textures.exists('o2'))return;const g=s.make.graphics({a
 }
 function goFull(s){try{if(s.scale.fullscreen.available&&!s.scale.isFullscreen)s.scale.startFullscreen()}catch(e){}}
 
+// 글자 안티에일리어싱 제거: 텍스트 픽셀을 글자색/테두리색/배경색 중 가장 가까운 색으로 스냅
+(function(){const P=Phaser.GameObjects.Text.prototype,orig=P.updateText;
+ const hex=c=>{c=String(c).replace('#','');if(c.length<=4)c=c.split('').map(x=>x+x).join('');return [0,2,4].map(i=>parseInt(c.substr(i,2),16))};
+ P.updateText=function(){orig.call(this);try{const st=this.style,cv=this.canvas,cx=this.context;if(!cv.width||!cv.height)return this;
+  const im=cx.getImageData(0,0,cv.width,cv.height),d=im.data;
+  const cs=[[...hex(st.color),255],st.backgroundColor?[d[0],d[1],d[2],d[3]]:[0,0,0,0]];if(st.strokeThickness>0)cs.push([...hex(st.stroke),255]);
+  for(let i=0;i<d.length;i+=4){let b=cs[0],bd=1e9;for(const c of cs){const e=(d[i]-c[0])**2+(d[i+1]-c[1])**2+(d[i+2]-c[2])**2+(d[i+3]-c[3])**2;if(e<bd){bd=e;b=c}}
+   d[i]=b[0];d[i+1]=b[1];d[i+2]=b[2];d[i+3]=b[3]}
+  cx.putImageData(im,0,0);
+  if(this.renderer&&this.renderer.gl)this.frame.source.glTexture=this.renderer.canvasToTexture(cv,this.frame.source.glTexture,true);
+ }catch(e){}return this}})();
+
 // ================= UI 씬 (항상 맨 위, 확대 안 됨) =================
 class UI extends Phaser.Scene{constructor(){super('UI')}
  create(){this.st={};this.btns=[];this.over=[];this.q=[];this.busy=false;this.dOn=false;this.t=0;
@@ -52,7 +64,7 @@ class UI extends Phaser.Scene{constructor(){super('UI')}
   const box=this.add.graphics();box.fillStyle(0x140a28,.6).fillRoundedRect(30,H-180,W-60,160,16);box.lineStyle(2,0xffb6e1,.9).strokeRoundedRect(30,H-180,W-60,160,16);
   const pf=this.add.graphics();pf.fillStyle(0x140a28,.45).fillRoundedRect(40,H-410,170,215,12);pf.lineStyle(2,0xffb6e1,.7).strokeRoundedRect(40,H-410,170,215,12);
   this.pTx=this.add.text(125,H-302,'',{...F,color:'#ffd1ec'}).setOrigin(.5); // LD 자리
-  this.nm=this.add.text(56,H-198,'',{...F,fontSize:'20px',backgroundColor:'#e06bb5',padding:{x:12,y:4}});
+  this.nm=this.add.text(56,H-198,'',{...F,fontSize:'24px',backgroundColor:'#e06bb5',padding:{x:12,y:4}});
   this.tx=this.add.text(56,H-148,'',{...F,fontSize:'24px',lineSpacing:6,wordWrap:{width:W-130,useAdvancedWrap:true}});
   const arr=this.add.text(W-70,H-56,'▼',{...F,color:'#ffb6e1'});this.tweens.add({targets:arr,alpha:.2,duration:400,yoyo:true,repeat:-1});
   this.dlg=this.add.container(0,0,[pf,this.pTx,box,this.nm,this.tx,arr]).setDepth(50).setVisible(false);
@@ -68,7 +80,7 @@ class UI extends Phaser.Scene{constructor(){super('UI')}
    b.on('pointerdown',()=>this.st[k]=true).on('pointerup',()=>this.st[k]=false).on('pointerout',()=>this.st[k]=false);
    this.btns.push(b,this.add.text(x,y,lb,{...F,stroke:'#000',strokeThickness:4}).setOrigin(.5).setDepth(6))})}
  setHint(t){this.hint.setText(t||'')}
- toast(m){const t=this.add.text(W/2,110,m,{...SYS,fontSize:'22px'}).setOrigin(.5,0).setDepth(11);this.over.push(t);
+ toast(m){const t=this.add.text(W/2,110,m,{...SYS,fontSize:'24px'}).setOrigin(.5,0).setDepth(11);this.over.push(t);
   this.tweens.add({targets:t,alpha:0,delay:900,duration:400})}
  say(lines,done){this.q=lines.slice();this.done=done;this.dOn=true;this.busy=true;this.dlg.setVisible(true);this.t=0;this.adv()}
  adv(){if(!this.dOn||this.time.now-this.t<200)return;this.t=this.time.now;const l=this.q.shift();
@@ -98,9 +110,9 @@ class UI extends Phaser.Scene{constructor(){super('UI')}
 class Title extends Phaser.Scene{constructor(){super('Title')}
  create(){makeTex(this);if(!this.scene.isActive('UI'))this.scene.launch('UI');else this.scene.get('UI').reset();
   const sv=Save.load();
-  this.add.text(W/2,140,'O₂ : 뇌까지',{...F,fontSize:'56px'}).setOrigin(.5);
+  this.add.text(W/2,140,'O₂ : 뇌까지',{...F,fontSize:'48px'}).setOrigin(.5);
   this.add.image(W/2,245,'o2').setScale(4);
-  const btn=(y,lb,fn)=>this.add.text(W/2,y,lb,{...F,fontSize:'28px',backgroundColor:'#224',padding:{x:24,y:10}})
+  const btn=(y,lb,fn)=>this.add.text(W/2,y,lb,{...F,fontSize:'24px',backgroundColor:'#224',padding:{x:24,y:10}})
    .setOrigin(.5).setInteractive().on('pointerdown',()=>{goFull(this);fn()});
   btn(360,'처음부터',()=>{Save.clear();this.scene.start('Prologue')});
   if(sv&&sv.stage)btn(430,'이어하기',()=>this.scene.start(sv.stage));
@@ -116,7 +128,7 @@ const PRO=[
 class Prologue extends Phaser.Scene{constructor(){super('Prologue')}
  create(){this.ui=this.scene.get('UI');this.ui.reset();this.i=-1;this.wait=false;this.t=0;this.ended=false;
   this.bg=this.add.rectangle(W/2,H/2,W,H,0);
-  this.cap=this.add.text(W/2,H/2-40,'',{...F,fontSize:'34px'}).setOrigin(.5);
+  this.cap=this.add.text(W/2,H/2-40,'',{...F,fontSize:'36px'}).setOrigin(.5);
   this.sub=this.add.text(W/2,H/2+20,'',F).setOrigin(.5);
   this.input.on('pointerdown',()=>this.tap());this.input.keyboard.on('keydown-SPACE',()=>this.tap());
   this.step()}
@@ -126,7 +138,7 @@ class Prologue extends Phaser.Scene{constructor(){super('Prologue')}
   if(!s)return this.ui.say([{n:'???',t:'…들리나? 너는 지금 산소호흡기 속 산소에 깃들어 있다.'},{n:'???',t:'몸을 되찾고 싶다면, 뇌까지 와라.'}],()=>this.end());
   if(s.white){this.show({bg:0xffffff});this.cameras.main.flash(600,255,255,255);return this.time.delayedCall(1500,()=>this.step())}
   if(s.zoom){const cam=this.cameras.main;this.show({bg:0xd8eef5,c:'#2a4a5a',cap:'',sub:''});
-   const m=this.add.ellipse(W/2,H/2,140,90,0xbfe8ff).setStrokeStyle(4,0x6aa8c8),ml=this.add.text(W/2,H/2,'산소호흡기',{...F,fontSize:'18px',color:'#2a4a5a'}).setOrigin(.5);
+   const m=this.add.ellipse(W/2,H/2,140,90,0xbfe8ff).setStrokeStyle(4,0x6aa8c8),ml=this.add.text(W/2,H/2,'산소호흡기',{...F,fontSize:'24px',color:'#2a4a5a'}).setOrigin(.5);
    return this.tweens.add({targets:cam,zoom:6,duration:1600,ease:'Quad.easeIn',onComplete:()=>{
     cam.flash(500,255,255,255);cam.setZoom(1);m.destroy();ml.destroy();
     this.show({bg:0x13263a,c:'#ffffff',cap:'산소가 되었다!',sub:''});this.cap.setY(120);this.add.image(W/2,H/2-10,'o2').setScale(5);
@@ -195,11 +207,11 @@ class Vessel extends Phaser.Scene{constructor(){super('Vessel')}
   this.add.rectangle(W/2,30,W,60,0x9b2c3a).setDepth(8);this.add.rectangle(W/2,H-30,W,60,0x9b2c3a).setDepth(8);
   this.rbc=this.add.image(200,this.mid,'rbc').setScale(2).setDepth(5);this.o=this.add.image(200,this.mid-24,'o2').setScale(2).setDepth(6);
   Object.assign(this,{gauge:1,stopping:false,lock:false,idx:0,spawned:0,dist:0,nextFork:1400,lastFork:-999,nextClot:500,objs:[],running:false,forkTut:false});
-  this.add.text(20,18,'정지',{...F,fontSize:'18px'}).setDepth(9);
+  this.add.text(20,18,'정지',{...F,fontSize:'24px'}).setDepth(9);
   this.add.rectangle(70,29,204,18,0x000000).setOrigin(0,.5).setDepth(9);
   this.gb=this.add.rectangle(72,29,200,14,0x66ccff).setOrigin(0,.5).setDepth(9);
-  this.add.text(W-20,18,'목표: 오른중대뇌동맥 상부분지',{...F,fontSize:'18px'}).setOrigin(1,0).setDepth(9);
-  this.info=this.add.text(W-20,H-46,'',{...F,fontSize:'18px'}).setOrigin(1,0).setDepth(9);
+  this.add.text(W-20,18,'목표: 오른중대뇌동맥 상부분지',{...F,fontSize:'24px'}).setOrigin(1,0).setDepth(9);
+  this.info=this.add.text(W-20,H-46,'',{...F,fontSize:'24px'}).setOrigin(1,0).setDepth(9);
   this.k=this.input.keyboard.createCursorKeys();this.kS=this.input.keyboard.addKey('S');
   ui.pad([['U',90,H-190,'▲'],['D',90,H-80,'▼'],['S',W-100,H-110,'정지']]);
   ui.notice('▲▼ : 위아래로 이동\n정지 : 혈류를 잠시 멈춰요 (최대 2초)\n정지를 시작할 때마다 게이지가 추가로 닳아요\n\n아무 키나 눌러 시작',()=>this.running=true);
@@ -207,7 +219,6 @@ class Vessel extends Phaser.Scene{constructor(){super('Vessel')}
  spawnFork(){const [ok,ng]=FORKS[this.spawned++],up=Math.random()<.5,x=W+40;
   const div=this.add.rectangle(x,this.mid,360,36,0x9b2c3a).setOrigin(0,.5).setDepth(4);
   const a=this.add.text(x+20,this.mid-70,up?ok:ng,LB).setOrigin(0,.5).setDepth(7),b=this.add.text(x+20,this.mid+70,up?ng:ok,LB).setOrigin(0,.5).setDepth(7);
-  [a,b].forEach(l=>l.setResolution(2).texture.setFilter(Phaser.Textures.FilterMode.LINEAR)); // 부드럽게 보간
   this.objs.push({type:'fork',x,w:360,ans:up?'U':'D',done:false,parts:[[div,0],[a,20],[b,20]]});this.lastFork=this.dist}
  spawnClot(){const y=Phaser.Math.Between(this.top+30,this.bot-30);
   this.objs.push({type:'clot',x:W+40,w:60,y,parts:[[this.add.image(W+40,y,'clot').setScale(1.6).setDepth(4),0]]})}
@@ -247,5 +258,5 @@ const start=()=>new Phaser.Game({type:Phaser.AUTO,parent:'game',width:W,height:H
  scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
  physics:{default:'arcade',arcade:{gravity:{y:900}}},input:{activePointers:4},
  scene:[Title,Prologue,Stage0,Vessel,UI]});
-document.fonts.load('22px Galmuri11').catch(()=>{}).finally(start);
+document.fonts.load('24px Galmuri11').catch(()=>{}).finally(start);
 </script></body></html>
