@@ -9,12 +9,13 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none
 #rot{display:none;position:fixed;inset:0;background:#000;color:#fff;font:22px sans-serif;align-items:center;justify-content:center;z-index:9}
 @media (orientation:portrait){#rot{display:flex}}
 </style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
 </head><body>
 <div id="game"></div><div id="rot">가로로 돌려주세요 ↻</div>
 <script>
 const W=960,H=540;
-const F={fontFamily:'sans-serif',fontSize:'22px',color:'#fff'};
+const F={fontFamily:'Galmuri11, sans-serif',fontSize:'22px',color:'#fff'};
 const LB={...F,backgroundColor:'#0009',padding:{x:6,y:3}};
 
 // 혈관 B 갈림길 [정답, 오답] — 사용자 잠정 경로표. 구현 전 해부학 재검증 필요
@@ -52,16 +53,23 @@ function toast(s,msg){const t=s.add.text(W/2,90,msg,{...F,backgroundColor:'#000a
  s.tweens.add({targets:t,alpha:0,delay:900,duration:400,onComplete:()=>t.destroy()})}
 function goFull(s){try{if(s.scale.fullscreen.available&&!s.scale.isFullscreen)s.scale.startFullscreen()}catch(e){}}
 
+// 레트로 OS 창 (니디걸 풍)
+function win(s,x,y,w,h,title){const g=s.add.graphics();
+ g.fillStyle(0x3a2a5a).fillRect(x+6,y+6,w,h);g.fillStyle(0xfff4fb).fillRect(x,y,w,h);g.fillStyle(0xff8fc8).fillRect(x,y,w,28);
+ g.lineStyle(3,0x3a2a5a).strokeRect(x,y,w,h).lineBetween(x,y+28,x+w,y+28);
+ [0,1,2].forEach(i=>{const bx=x+w-26-i*24;g.fillStyle(0xffffff).fillRect(bx,y+6,18,16);g.lineStyle(2,0x3a2a5a).strokeRect(bx,y+6,18,16)});
+ return [g,s.add.text(x+10,y+5,title,{...F,fontSize:'16px',color:'#3a2a5a'})]}
 // ---------- 대화창 (조작 잠금 + 선택지) ----------
 // 줄 형식: {n:'이름', t:'대사', choice:[['라벨',함수],...]}
 class Dialog{
  constructor(s){this.s=s;this.active=false;this.choosing=false;this.t=0;this.opts=[];this.q=[];
-  this.port=s.add.rectangle(120,H-265,150,190,0x2d4a6b).setStrokeStyle(3,0xffffff); // LD 자리
-  this.portTx=s.add.text(120,H-265,'',F).setOrigin(.5);
-  this.box=s.add.rectangle(W/2,H-90,W-40,150,0x000000,.85).setStrokeStyle(3,0xffffff);
-  this.nm=s.add.text(44,H-158,'',{...F,color:'#ffd54a'});
-  this.tx=s.add.text(44,H-124,'',{...F,fontSize:'24px',wordWrap:{width:W-100,useAdvancedWrap:true}});
-  this.c=s.add.container(0,0,[this.port,this.portTx,this.box,this.nm,this.tx]).setScrollFactor(0).setDepth(100).setVisible(false);
+  const pw=win(s,40,H-420,170,220,'face.png'); // LD 자리
+  this.portTx=s.add.text(125,H-300,'',{...F,color:'#3a2a5a'}).setOrigin(.5);this.portObjs=[...pw,this.portTx];
+  const bw=win(s,24,H-190,W-60,170,'message.txt');
+  this.nm=s.add.text(44,H-152,'',{...F,fontSize:'20px',backgroundColor:'#c86bd8',padding:{x:10,y:3}});
+  this.tx=s.add.text(44,H-112,'',{...F,fontSize:'24px',color:'#3a2a5a',wordWrap:{width:W-120,useAdvancedWrap:true}});
+  this.arr=s.add.text(W-74,H-56,'▼',{...F,color:'#ff5fae'});s.tweens.add({targets:this.arr,alpha:.2,duration:400,yoyo:true,repeat:-1});
+  this.c=s.add.container(0,0,[...pw,this.portTx,...bw,this.nm,this.tx,this.arr]).setScrollFactor(0).setDepth(100).setVisible(false);
   const adv=()=>{if(this.active&&!this.choosing&&s.time.now-this.t>200)this.next()};
   s.input.on('pointerdown',adv);
   s.input.keyboard.on('keydown',e=>{if(['Space','Enter','KeyZ'].includes(e.code))adv();
@@ -69,9 +77,9 @@ class Dialog{
  run(lines,done){this.q=lines.slice();this.done=done;this.active=true;this.c.setVisible(true);this.next()}
  next(){this.t=this.s.time.now;const l=this.q.shift();
   if(!l){this.close();const d=this.done;this.done=null;d&&d();return}
-  this.nm.setText(l.n||'');this.port.setVisible(!!l.n);this.portTx.setVisible(!!l.n).setText(l.n||'');this.tx.setText(l.t);
+  this.nm.setText(l.n||'').setVisible(!!l.n);this.portObjs.forEach(o=>o.setVisible(!!l.n));this.portTx.setText(l.n||'');this.tx.setText(l.t);
   if(l.choice){this.choosing=true;this.fns=l.choice.map(c=>c[1]);
-   this.opts=l.choice.map(([lb,fn],i)=>this.s.add.text(W-60,170+i*64,`${i+1}. ${lb}`,{...F,fontSize:'26px',backgroundColor:'#1d3557',padding:{x:16,y:10}})
+   this.opts=l.choice.map(([lb,fn],i)=>this.s.add.text(W-60,170+i*64,`${i+1}. ${lb}`,{...F,fontSize:'26px',color:'#3a2a5a',backgroundColor:'#ffd1ec',padding:{x:16,y:10}})
     .setOrigin(1,.5).setScrollFactor(0).setDepth(101).setInteractive().on('pointerdown',()=>this.pick(fn)))}}
  pick(fn){this.opts.forEach(o=>o.destroy());this.opts=[];this.choosing=false;this.q=[];this.done=null;this.close();fn()}
  close(){this.active=false;this.c.setVisible(false);this.t=this.s.time.now}
@@ -129,7 +137,8 @@ class Stage0 extends Phaser.Scene{constructor(){super('Stage0')}
   this.time.delayedCall(450,()=>{this.p.setPosition(this.cp,H-120).setVelocity(0,0);this.dead=false})}
  askRoute(){this.dlg.run([{n:'???',t:'입에 도착했다. 어디로 들어갈까?',
   choice:[['기도로 들어간다',()=>this.toVessel()],['피부를 통과한다',()=>this.skin()]]}])}
- skin(){this.dlg.run([{t:'피부에 막혀 공기 중으로 흩어져 버렸다…'},{t:'(선택 직전으로 돌아갑니다)'}],()=>this.askRoute())}
+ skin(){this.dlg.run([{t:'피부에 막혀 공기 중으로 흩어져 버렸다…'},{t:'— 사망 — Stage 0 처음부터'}],()=>{
+  Save.set({stage:'Stage0',cp:80});this.cameras.main.fadeOut(400);this.cameras.main.once('camerafadeoutcomplete',()=>this.scene.restart())})}
  toVessel(){this.dlg.run([{t:'(프로토타입: 기관~심장 생략 → 혈관 스테이지 B)'}],()=>{
   this.cameras.main.fadeOut(400);this.cameras.main.once('camerafadeoutcomplete',()=>this.scene.start('Vessel'))})}
 }
@@ -169,12 +178,12 @@ class Vessel extends Phaser.Scene{constructor(){super('Vessel')}
   if(this.stopping){this.gauge-=dt/3;if(this.gauge<=0){this.gauge=0;this.stopping=false;this.lock=true}}
   else this.gauge=Math.min(1,this.gauge+dt*.25);
   this.gb.fillColor=this.stopping?0xffcc33:0x66ccff;
-  const v=this.stopping?0:200+this.idx*15;
+  const v=this.stopping?0:360+this.idx*20;
   let y=this.rbc.y+((k.down.isDown||t.D)-(k.up.isDown||t.U))*240*dt;
   y=Phaser.Math.Clamp(y,this.top+16,this.bot-16);this.rbc.y=y;this.o.y=y-16;
   this.dist+=v*dt;
-  if(this.spawned<FORKS.length&&this.dist>=this.nextFork){this.spawnFork();this.nextFork+=950}
-  if(this.dist>=this.nextClot){if(this.nextFork-this.dist>260&&this.dist-this.lastFork>420)this.spawnClot();this.nextClot+=220+Math.random()*220}
+  if(this.spawned<FORKS.length&&this.dist>=this.nextFork){this.spawnFork();this.nextFork+=1150}
+  if(this.dist>=this.nextClot){if(this.nextFork-this.dist>260&&this.dist-this.lastFork>420)this.spawnClot();this.nextClot+=300+Math.random()*250}
   for(const o of this.objs){o.x-=v*dt;o.parts.forEach(([g,dx])=>g.x=o.x+dx);
    if(o.type==='clot'&&Math.abs(o.x-this.rbc.x)<36&&Math.abs(o.y-y)<28)return this.fail('혈전에 부딪혔다! 처음부터 다시.');
    if(o.type==='fork'&&!o.done&&o.x<=this.rbc.x+26){o.done=true;
@@ -188,8 +197,9 @@ class Vessel extends Phaser.Scene{constructor(){super('Vessel')}
   this.dlg.run([{n:'???',t:'뇌모세혈관 도착. 다음은 BBB…'},{t:'(프로토타입 끝 — 타이틀로)'}],()=>this.scene.start('Title'))}
 }
 
-new Phaser.Game({type:Phaser.AUTO,parent:'game',width:W,height:H,pixelArt:true,backgroundColor:'#000',
+const start=()=>new Phaser.Game({type:Phaser.AUTO,parent:'game',width:W,height:H,pixelArt:true,backgroundColor:'#000',
  scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
  physics:{default:'arcade',arcade:{gravity:{y:1000}}},input:{activePointers:4},
  scene:[Title,Stage0,Vessel]});
+document.fonts.load('22px Galmuri11').catch(()=>{}).finally(start);
 </script></body></html>
