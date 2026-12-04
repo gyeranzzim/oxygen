@@ -211,7 +211,7 @@ class Stage0 extends Phaser.Scene{constructor(){super('Stage0')}
 // ================= 혈관 스테이지 : 강제 스크롤·정지 게이지·갈림길 =================
 class Vessel extends Phaser.Scene{constructor(){super('Vessel')}
  create(){Save.set({stage:'Vessel'});const ui=this.ui=this.scene.get('UI');ui.reset();
-  this.cameras.main.setBackgroundColor('#5a1220');this.cameras.main.roundPixels=false;this.top=60;this.bot=H-60;this.mid=H/2; // roundPixels 끔: 움직이는 글씨 떨림 방지
+  this.cameras.main.setBackgroundColor('#5a1220');this.top=60;this.bot=H-60;this.mid=H/2;
   this.dots=[];for(let i=0;i<50;i++){const d=this.add.circle(Math.random()*W,Phaser.Math.Between(this.top,this.bot),Phaser.Math.Between(2,6),0xff8a8a,.25);d.k=.4+Math.random()*.6;this.dots.push(d)}
   this.add.rectangle(W/2,30,W,60,0x9b2c3a).setDepth(8);this.add.rectangle(W/2,H-30,W,60,0x9b2c3a).setDepth(8);
   this.rbc=this.add.image(200,this.mid,'rbc').setScale(2).setDepth(5);this.o=this.add.image(200,this.mid-24,'o2').setScale(2).setDepth(6);
@@ -249,7 +249,7 @@ class Vessel extends Phaser.Scene{constructor(){super('Vessel')}
   this.dist+=v*dt;
   if(this.spawned<FORKS.length&&this.dist>=this.nextFork){this.spawnFork();this.nextFork+=1150}
   if(this.dist>=this.nextClot){if(this.nextFork-this.dist>260&&this.dist-this.lastFork>420)this.spawnClot();this.nextClot+=300+Math.random()*250}
-  for(const o of this.objs){o.x-=v*dt;o.parts.forEach(([g,dx])=>g.x=o.x+dx);
+  for(const o of this.objs){o.x-=v*dt;o.parts.forEach(([g,dx])=>g.x=Math.round(o.x+dx)); // 정수 픽셀 스냅 (논리 위치 o.x는 소수 유지 → 속도 일정)
    if(o.type==='clot'&&Math.abs(o.x-this.rbc.x)<50&&Math.abs(o.y-y)<45)return this.fail('혈전에 부딪혔다!');
    if(o.type==='fork'&&!this.forkTut&&o.x<=this.rbc.x+300){this.forkTut=true;this.running=false;
     return this.ui.notice('갈림길이에요!\n목표(오른중대뇌동맥 상부분지)로 가는\n혈관 이름이 적힌 쪽으로 들어가세요\n틀리면 심장으로 되돌아가요\n\n아무 키나 눌러 계속',()=>this.running=true)}
@@ -263,9 +263,12 @@ class Vessel extends Phaser.Scene{constructor(){super('Vessel')}
  clear(){this.running=false;Save.clear();this.ui.setHint('뇌모세혈관 도착! (프로토타입 끝)');this.time.delayedCall(2500,()=>this.scene.start('Title'))}
 }
 
-const start=()=>new Phaser.Game({type:Phaser.AUTO,parent:'game',width:W,height:H,pixelArt:true,backgroundColor:'#000',
- scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
+// 정수배 확대: 게임 1픽셀 = 실제 화면 정수 개 픽셀 → 이동 중에도 글자 모양·획 두께 일정
+const fitZoom=()=>{const r=window.devicePixelRatio||1,z=Math.min(innerWidth*r/W,innerHeight*r/H);return (z>=1?Math.floor(z):z)/r};
+const start=()=>{const g=new Phaser.Game({type:Phaser.AUTO,parent:'game',width:W,height:H,pixelArt:true,backgroundColor:'#000',
+ scale:{mode:Phaser.Scale.NONE,autoCenter:Phaser.Scale.CENTER_BOTH,zoom:fitZoom()},roundPixels:true,
  physics:{default:'arcade',arcade:{gravity:{y:900}}},input:{activePointers:4},
  scene:[Title,Prologue,Stage0,Vessel,UI]});
+ addEventListener('resize',()=>setTimeout(()=>g.scale.setZoom(fitZoom()),50))};
 document.fonts.load('24px Galmuri11').catch(()=>{}).finally(start);
 </script></body></html>
