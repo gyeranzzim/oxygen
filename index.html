@@ -229,7 +229,7 @@ class Trachea extends Phaser.Scene{constructor(){super('Trachea')}
   const holes=[16,2,10,18,3,13,1,15,6,18,4,12,0,17,8,14,2].map(n=>WL+16*n); // 17층
   // 슬라임끼리는 충돌 없음(서로 통과). 진행 방향으로 눈이 향하게 해서 엇갈려 지나가는 게 보이도록, 속도도 서로 다르게
   // 슬라임: 플레이어가 같은 층에 있으면 천천히 다가오고, 없으면 좌우 순찰 (이동은 update에서). 슬라임끼리는 충돌 없음
-  const slime=(a,b,y,v=25)=>{ // v: 순찰 속도(px/s)const sl=this.slimes.create(a,y-7,'slime');Object.assign(sl,{lo:Math.min(a,b),hi:Math.max(a,b),fy:y,v,d:b>a?1:-1})};
+  const slime=(a,b,y,v=25)=>{const sl=this.slimes.create(a,y-7,'slime');Object.assign(sl,{lo:Math.min(a,b),hi:Math.max(a,b),fy:y,v,d:b>a?1:-1})}; // v: 순찰 속도(px/s)
   holes.forEach((hx,i)=>{const y=120+i*GAP;floor(y,hx);
    const left=[WL+12,hx-12],right=[hx+HOLE+12,WR-12],ok=([a,b])=>b-a>=40;
    if(i>=holes.length-7){ // 아래 7개 층: 슬라임 2마리
