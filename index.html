@@ -18,7 +18,8 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges}
 <script>
 window.onerror=(m,u,l)=>{const d=document.createElement('pre');d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;background:#000c;color:#f55;font:12px monospace;margin:0;padding:6px;white-space:pre-wrap';d.textContent='ERROR: '+m+' (line '+l+')';document.body.appendChild(d)};
 const W=960,H=540,G=230; // G: Stage0 지면 높이(월드 좌표, 화면 2배 확대)
-const F={fontFamily:'Galmuri11, sans-serif',fontSize:'24px',color:'#fff'};
+const F={fontFamily:'Galmuri11, sans-serif',fontSize:'24px',color:'#fff',stroke:'#000',strokeThickness:4}; // 화면 텍스트 기본: 검은 테두리
+const D={...F,strokeThickness:0}; // 대사창 전용: 테두리 없음
 const SYS={...F,fontSize:'24px',stroke:'#000',strokeThickness:5};       // 시스템 메시지: 흰 글씨+검은 테두리
 const LB={...F,stroke:'#000',strokeThickness:4,backgroundColor:'#0008',padding:{x:6,y:3}};
 
@@ -67,10 +68,10 @@ class UI extends Phaser.Scene{constructor(){super('UI')}
   // 캐릭터 대화창 (플레이어·NPC·나레이션 전용) — 반투명, 디자인은 배경 나오면 조정
   const box=this.add.graphics();box.fillStyle(0x140a28,.6).fillRoundedRect(30,H-180,W-60,160,16);box.lineStyle(2,0xffb6e1,.9).strokeRoundedRect(30,H-180,W-60,160,16);
   const pf=this.add.graphics();pf.fillStyle(0x140a28,.45).fillRoundedRect(40,H-410,170,215,12);pf.lineStyle(2,0xffb6e1,.7).strokeRoundedRect(40,H-410,170,215,12);
-  this.pTx=this.add.text(125,H-302,'',{...F,color:'#ffd1ec'}).setOrigin(.5); // LD 자리
-  this.nm=this.add.text(56,H-198,'',{...F,fontSize:'24px',backgroundColor:'#e06bb5',padding:{x:12,y:4}});
-  this.tx=this.add.text(56,H-148,'',{...F,fontSize:'24px',lineSpacing:6,wordWrap:{width:W-130,useAdvancedWrap:true}});
-  const arr=this.add.text(W-70,H-56,'▼',{...F,color:'#ffb6e1'});this.tweens.add({targets:arr,alpha:.2,duration:400,yoyo:true,repeat:-1});
+  this.pTx=this.add.text(125,H-302,'',{...D,color:'#ffd1ec'}).setOrigin(.5); // LD 자리
+  this.nm=this.add.text(56,H-198,'',{...D,fontSize:'24px',backgroundColor:'#e06bb5',padding:{x:12,y:4}});
+  this.tx=this.add.text(56,H-148,'',{...D,fontSize:'24px',lineSpacing:6,wordWrap:{width:W-130,useAdvancedWrap:true}});
+  const arr=this.add.text(W-70,H-56,'▼',{...D,color:'#ffb6e1'});this.tweens.add({targets:arr,alpha:.2,duration:400,yoyo:true,repeat:-1});
   this.dlg=this.add.container(0,0,[pf,this.pTx,box,this.nm,this.tx,arr]).setDepth(50).setVisible(false);
   this.input.on('pointerdown',()=>this.adv());
   this.input.keyboard.on('keydown',e=>{if(['Space','Enter','KeyZ'].includes(e.code))this.adv();
