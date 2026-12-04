@@ -30,7 +30,7 @@ const FORKS=[['대동맥활','오른관상동맥'],['팔머리동맥','왼총경
 ['오른중대뇌동맥','오른앞대뇌동맥'],['중대뇌동맥 본줄기','가쪽렌즈핵선조체동맥'],
 ['중대뇌동맥 상부분지','중대뇌동맥 하부분지']];
 
-const DEV={'1':'Stage0','2':'Bronchi','3':'Cut21','4':'Vein','5':'Heart','6':'Vessel'}; // 개발용 단축키 (출시 전 삭제)
+const DEV={'1':'Stage0','2':'Trachea','3':'Bronchi','4':'Cut21','5':'Vein','6':'Heart','7':'Vessel'}; // 개발용 단축키 (출시 전 삭제)
 const Save={key:'o2save',
  load(){try{return JSON.parse(localStorage.getItem(this.key))}catch(e){return null}},
  set(d){try{localStorage.setItem(this.key,JSON.stringify(d))}catch(e){}},
@@ -45,6 +45,8 @@ function makeTex(s){if(s.textures.exists('o2'))return;const g=s.make.graphics({a
  t('germ',24,20,g=>{g.fillStyle(0x6bbf3a).fillEllipse(12,10,22,18);g.fillStyle(0x000000).fillRect(6,6,3,3).fillRect(14,6,3,3)});
  t('shot',8,4,g=>{g.fillStyle(0xffe066).fillRect(0,0,8,4)});
  t('flag',8,24,g=>{g.fillStyle(0xffffff).fillRect(0,0,2,24);g.fillStyle(0x4cd964).fillRect(2,0,6,7)});
+ t('cil',16,4,g=>{g.fillStyle(0xffe0ea).fillRect(0,0,16,4);g.fillStyle(0xd07090).fillRect(0,0,3,4).fillRect(8,0,3,4)});
+ t('drop',8,10,g=>{g.fillStyle(0xc8d84a).fillCircle(4,6,4).fillTriangle(4,0,1,5,7,5)});
  t('rbc',52,28,g=>{g.fillStyle(0xd62839).fillEllipse(26,14,50,26);g.fillStyle(0x9e1b2a).fillEllipse(26,14,26,10)});
  t('clot',36,36,g=>{g.fillStyle(0x4a0710).fillCircle(18,18,17);g.fillStyle(0x6e0f1c).fillCircle(13,13,6)});
 }
@@ -81,7 +83,7 @@ class UI extends Phaser.Scene{constructor(){super('UI')}
   this.ready=true}
  // [개발용] 숫자키로 스테이지 바로 이동
  devJump(key){this.reset();if(key==='Stage0')Save.set({stage:'Stage0',cp:40});
-  ['Title','Prologue','Stage0','Bronchi','Cut21','Vein','Heart','Vessel'].forEach(k=>{if(k!==key)this.scene.stop(k)});
+  ['Title','Prologue','Stage0','Trachea','Bronchi','Cut21','Vein','Heart','Vessel'].forEach(k=>{if(k!==key)this.scene.stop(k)});
   if(this.scene.isActive(key))this.scene.get(key).scene.restart();else this.scene.launch(key)}
  reset(){this.pad([]);this.setHint('');this.q=[];this.dOn=false;this.dlg.setVisible(false);
   if(this.ch){this.ch.forEach(o=>o.destroy());this.ch=null}this.over.forEach(o=>o.destroy());this.over=[];this.time.removeAllEvents();this.busy=false}
@@ -206,8 +208,51 @@ class Stage0 extends Phaser.Scene{constructor(){super('Stage0')}
   this.ui.death('사망',()=>{this.p.setPosition(this.cp,G-40).setVelocity(0,0);this.dead=false},900)}
  route(){this.ui.setHint('');this.ui.choose('입에 도착했다. 어디로 들어갈까?',[['기도로 들어간다',()=>this.go()],['피부를 통과한다',()=>this.skin()]])}
  skin(){this.ui.death('사망\n피부를 통과하지 못하고 흩어졌다',()=>{Save.set({stage:'Stage0',cp:40});this.scene.restart()},2000)}
- go(){this.ui.toast('(프로토타입: 1-1 기관 생략 → 1-2 기관지)');const cam=this.cameras.main;cam.fadeOut(600);
-  cam.once('camerafadeoutcomplete',()=>this.scene.start('Bronchi'))}
+ go(){const cam=this.cameras.main;cam.fadeOut(600);
+  cam.once('camerafadeoutcomplete',()=>this.scene.start('Trachea'))}
+}
+
+// ================= Stage 1-1 : 기관 (점액 장애물) =================
+// 섬모 바닥: 섬모운동이 점액을 입 쪽(왼쪽)으로 밀어냄 / 끈적한 점액: 느려지고 점프 약화 / 떨어지는 점액: 닿으면 사망
+class Trachea extends Phaser.Scene{constructor(){super('Trachea')}
+ create(){const ui=this.ui=this.scene.get('UI');ui.reset();
+  const sv=Save.load();this.cp=(sv&&sv.stage==='Trachea'&&sv.cp)||40;Save.set({stage:'Trachea',cp:this.cp});
+  const WW=2000,cam=this.cameras.main;cam.setBackgroundColor('#3a1e2a').setZoom(2).setBounds(0,0,WW,270);
+  this.physics.world.gravity.y=900;this.physics.world.setBounds(0,0,WW,470);
+  for(let x=0;x<WW;x+=48)this.add.rectangle(x,40,30,200,0x5a2e40,.35).setScrollFactor(.6); // 연골 고리 느낌 배경(임시)
+  const g=this.physics.add.staticGroup(),seg=(a,b)=>{for(let x=a;x<b;x+=16)for(let yy=G;yy<270;yy+=16)g.create(x+8,yy+8,yy===G?'tileT':'tile').setTint(0xf0b0c0)};
+  seg(0,700);seg(760,1400);seg(1460,WW);
+  this.cil=[[250,650],[1000,1350]];this.sticky=[[800,950],[1500,1650]];
+  this.cilT=this.cil.map(([a,b])=>this.add.tileSprite((a+b)/2,G-2,b-a,4,'cil').setDepth(2));
+  this.sticky.forEach(([a,b])=>this.add.rectangle((a+b)/2,G-3,b-a,6,0xc8d84a,.85).setDepth(2));
+  const p=this.p=this.physics.add.sprite(this.cp,G-40,'o2').setVisible(false).setCollideWorldBounds(true);
+  p.body.setCircle(11,1,1);this.physics.add.collider(p,g);this.pv=this.add.image(0,0,'o2').setDepth(5);
+  cam.startFollow(p,true,.12,.12);
+  const f=this.physics.add.staticImage(780,G-12,'flag');
+  this.physics.add.overlap(p,f,()=>{if(this.cp!==780){this.cp=780;Save.set({stage:'Trachea',cp:780});ui.toast('체크포인트 저장')}});
+  this.drops=this.physics.add.group();this.physics.add.collider(this.drops,g,d=>d.destroy());
+  this.physics.add.overlap(p,this.drops,()=>this.die());
+  [900,1150,1560,1720].forEach((x,i)=>this.time.addEvent({delay:1600,startAt:i*400,loop:true,callback:()=>this.drops.create(x,20,'drop')}));
+  const door=this.add.rectangle(WW-60,G-20,26,40,0xffd1ec).setStrokeStyle(2,0xffffff);this.physics.add.existing(door,true);
+  this.physics.add.overlap(p,door,()=>{if(this.done)return;this.done=true;ui.setHint('');cam.fadeOut(500);cam.once('camerafadeoutcomplete',()=>this.scene.start('Bronchi'))});
+  this.zones=[[0,'섬모가 점액을 입 쪽으로 밀어내요. 거슬러 가세요!'],[700,''],[780,'끈적한 점액 위에선 느려지고 점프가 약해져요'],[880,'위에서 떨어지는 점액을 피하세요'],[1250,'']];
+  this.k=this.input.keyboard.createCursorKeys();this.kZ=this.input.keyboard.addKey('Z');
+  ui.pad([['L',80,H-70,'◀'],['R',190,H-70,'▶'],['J',W-90,H-70,'점프']]);
+  ui.toast('Stage 1-1 — 기관');Object.assign(this,{dir:1,dead:false,done:false,h:null});
+ }
+ update(time){const p=this.p,ui=this.ui,t=ui.st,k=this.k,inZ=z=>z.some(([a,b])=>p.x>=a&&p.x<b);
+  this.cilT.forEach(c=>c.tilePositionX+=1); // 섬모 흐름 표시
+  this.pv.setPosition(p.x,p.y-2+Math.sin(time/250)*1.5).setFlipX(this.dir<0);
+  if(ui.busy||this.dead||this.done){p.setVelocityX(0);return}
+  const gr=p.body.blocked.down,st=gr&&inZ(this.sticky),cl=gr&&inZ(this.cil);
+  const L=k.left.isDown||t.L,R=k.right.isDown||t.R,sp=st?65:140;
+  p.setVelocityX((L?-sp:R?sp:0)+(cl?-70:0));if(L)this.dir=-1;if(R)this.dir=1;
+  if((k.up.isDown||this.kZ.isDown||t.J)&&gr)p.setVelocityY(st?-250:-360);
+  if(p.y>290)return this.die();
+  let h='';for(const[x,tx]of this.zones)if(p.x>=x)h=tx;if(h!==this.h){this.h=h;ui.setHint(h)}
+ }
+ die(){if(this.dead)return;this.dead=true;
+  this.ui.death('사망',()=>{this.p.setPosition(this.cp,G-40).setVelocity(0,0);this.dead=false},900)}
 }
 
 // ================= Stage 1-2 : 기관지 미로 (상하좌우 자유 이동) =================
@@ -359,7 +404,7 @@ const fitZoom=()=>{const r=window.devicePixelRatio||1,z=Math.min(innerWidth*r/W,
 const start=()=>{const g=new Phaser.Game({type:Phaser.AUTO,parent:'game',width:W,height:H,pixelArt:true,backgroundColor:'#000',
  scale:{mode:Phaser.Scale.NONE,autoCenter:Phaser.Scale.CENTER_BOTH,zoom:fitZoom()},roundPixels:true,
  physics:{default:'arcade',arcade:{gravity:{y:900}}},input:{activePointers:4},
- scene:[Title,Prologue,Stage0,Bronchi,Cut21,Vein,Heart,Vessel,UI]});
+ scene:[Title,Prologue,Stage0,Trachea,Bronchi,Cut21,Vein,Heart,Vessel,UI]});
  addEventListener('resize',()=>setTimeout(()=>g.scale.setZoom(fitZoom()),50))};
 document.fonts.load('24px Galmuri11').catch(()=>{}).finally(start);
 </script></body></html>
