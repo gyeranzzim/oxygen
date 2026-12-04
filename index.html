@@ -70,6 +70,8 @@ function goFull(s){try{if(s.scale.fullscreen.available&&!s.scale.isFullscreen)s.
 class UI extends Phaser.Scene{constructor(){super('UI')}
  create(){this.st={};this.btns=[];this.over=[];this.q=[];this.busy=false;this.dOn=false;this.t=0;
   this.stg=this.add.text(W/2,12,'',F).setOrigin(.5,0).setDepth(10); // 스테이지·위치 표시
+  const hz=this.add.zone(W/2,30,380,50).setInteractive();let ht=null;const hc=()=>{if(ht){ht.remove();ht=null}};
+  hz.on('pointerdown',()=>{hc();ht=this.time.delayedCall(2000,()=>{ht=null;if(!this.stg.text)return;DBG=!DBG;this.toast('히트박스 '+(DBG?'ON':'OFF'))})}).on('pointerup',hc).on('pointerout',hc);
   this.hint=this.add.text(W/2,64,'',SYS).setOrigin(.5,0).setDepth(10); // 가이드(튜토리얼·특별 설명 때만)
   // 캐릭터 대화창 (플레이어·NPC·나레이션 전용) — 반투명, 디자인은 배경 나오면 조정
   const box=this.add.graphics();box.fillStyle(0x140a28,.6).fillRoundedRect(30,H-180,W-60,160,16);box.lineStyle(2,0xffb6e1,.9).strokeRoundedRect(30,H-180,W-60,160,16);
