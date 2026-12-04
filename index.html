@@ -138,8 +138,8 @@ const PRO=[
 class Prologue extends Phaser.Scene{constructor(){super('Prologue')}
  create(){this.ui=this.scene.get('UI');this.ui.reset();this.i=-1;this.wait=false;this.t=0;this.ended=false;
   this.bg=this.add.rectangle(W/2,H/2,W,H,0);
-  this.cap=this.add.text(W/2,H/2-40,'',{...F,fontSize:'36px'}).setOrigin(.5);
-  this.sub=this.add.text(W/2,H/2+20,'',F).setOrigin(.5);
+  this.cap=this.add.text(W/2,H/2-40,'',{...D,fontSize:'36px'}).setOrigin(.5);
+  this.sub=this.add.text(W/2,H/2+20,'',D).setOrigin(.5);
   this.input.on('pointerdown',()=>this.tap());this.input.keyboard.on('keydown-SPACE',()=>this.tap());
   this.step()}
  tap(){if(this.ended)return;if(this.wait&&!this.ui.busy&&this.time.now-this.t>250)this.step()}
@@ -148,7 +148,7 @@ class Prologue extends Phaser.Scene{constructor(){super('Prologue')}
   if(!s)return this.ui.say([{n:'???',t:'…들리나? 너는 지금 산소호흡기 속 산소에 깃들어 있다.'},{n:'???',t:'몸을 되찾고 싶다면, 뇌까지 와라.'}],()=>this.end());
   if(s.white){this.show({bg:0xffffff});this.cameras.main.flash(600,255,255,255);return this.time.delayedCall(1500,()=>this.step())}
   if(s.zoom){const cam=this.cameras.main;this.show({bg:0xd8eef5,c:'#2a4a5a',cap:'',sub:''});
-   const m=this.add.ellipse(W/2,H/2,140,90,0xbfe8ff).setStrokeStyle(4,0x6aa8c8),ml=this.add.text(W/2,H/2,'산소호흡기',{...F,fontSize:'24px',color:'#2a4a5a'}).setOrigin(.5);
+   const m=this.add.ellipse(W/2,H/2,140,90,0xbfe8ff).setStrokeStyle(4,0x6aa8c8),ml=this.add.text(W/2,H/2,'산소호흡기',{...D,fontSize:'24px',color:'#2a4a5a'}).setOrigin(.5);
    return this.tweens.add({targets:cam,zoom:6,duration:1600,ease:'Quad.easeIn',onComplete:()=>{
     cam.flash(500,255,255,255);cam.setZoom(1);m.destroy();ml.destroy();
     this.show({bg:0x13263a,c:'#ffffff',cap:'산소가 되었다!',sub:''});this.cap.setY(120);this.add.image(W/2,H/2-10,'o2').setScale(5);
