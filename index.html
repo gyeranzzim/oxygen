@@ -25,8 +25,9 @@ const LB={...F,stroke:'#000',strokeThickness:4,backgroundColor:'#0008',padding:{
 
 // 혈관 B 갈림길 [정답, 오답] — 사용자 잠정 경로표. 구현 전 해부학 재검증 필요
 const FORKS=[['대동맥활','오른관상동맥'],['팔머리동맥','왼총경동맥'],['오른총경동맥','오른빗장밑동맥'],
-['오른속목동맥','오른바깥목동맥'],['속목동맥 본줄기','눈동맥'],['속목동맥 본줄기','뒤교통동맥'],
-['속목동맥 본줄기','앞맥락막동맥'],['오른중대뇌동맥','오른앞대뇌동맥'],['중대뇌동맥 본줄기','가쪽렌즈핵선조체동맥'],
+['오른속목동맥','오른바깥목동맥'],
+['속목동맥 본줄기',['눈동맥','뒤교통동맥','앞맥락막동맥']], // 오답은 매번 셋 중 하나 (모두 속목동맥 곁가지)
+['오른중대뇌동맥','오른앞대뇌동맥'],['중대뇌동맥 본줄기','가쪽렌즈핵선조체동맥'],
 ['중대뇌동맥 상부분지','중대뇌동맥 하부분지']];
 
 const DEV={'1':'Stage0','2':'Vessel'}; // 개발용 단축키 (출시 전 삭제)
@@ -226,7 +227,7 @@ class Vessel extends Phaser.Scene{constructor(){super('Vessel')}
   ui.pad([['U',90,H-190,'▲'],['D',90,H-80,'▼'],['S',W-100,H-110,'정지']]);
   ui.notice('▲▼ : 위아래로 이동\n정지 : 혈류를 잠시 멈춰요 (최대 2초)\n정지를 시작할 때마다 게이지가 추가로 닳아요\n\n아무 키나 눌러 시작',()=>this.running=true);
  }
- spawnFork(){const [ok,ng]=FORKS[this.spawned++],up=Math.random()<.5,x=W+40;
+ spawnFork(){let [ok,ng]=FORKS[this.spawned++];if(Array.isArray(ng))ng=Phaser.Utils.Array.GetRandom(ng);const up=Math.random()<.5,x=W+40;
   const div=this.add.rectangle(x,this.mid,360,36,0x9b2c3a).setOrigin(0,.5).setDepth(4);
   const a=this.add.text(x+20,this.mid-70,up?ok:ng,LB).setOrigin(0,.5).setDepth(7),b=this.add.text(x+20,this.mid+70,up?ng:ok,LB).setOrigin(0,.5).setDepth(7);
   this.objs.push({type:'fork',x,w:360,ans:up?'U':'D',done:false,parts:[[div,0],[a,20],[b,20]]});this.lastFork=this.dist}
