@@ -118,7 +118,6 @@ class Prologue extends Phaser.Scene{constructor(){super('Prologue')}
   this.bg=this.add.rectangle(W/2,H/2,W,H,0);
   this.cap=this.add.text(W/2,H/2-40,'',{...F,fontSize:'34px'}).setOrigin(.5);
   this.sub=this.add.text(W/2,H/2+20,'',F).setOrigin(.5);
-  this.add.text(W-20,16,'SKIP ▶▶',SYS).setOrigin(1,0).setDepth(9).setInteractive().on('pointerdown',()=>this.end());
   this.input.on('pointerdown',()=>this.tap());this.input.keyboard.on('keydown-SPACE',()=>this.tap());
   this.step()}
  tap(){if(this.ended)return;if(this.wait&&!this.ui.busy&&this.time.now-this.t>250)this.step()}
