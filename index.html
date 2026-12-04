@@ -223,6 +223,7 @@ class Trachea extends Phaser.Scene{constructor(){super('Trachea')}
   this.physics.world.gravity.y=900;this.physics.world.setBounds(0,0,FW,WH+200);
   for(let y=0;y<WH;y+=40)this.add.rectangle(FW/2,y,WR-WL,14,0x5a2e40,.35); // 연골 고리 느낌 배경(임시)
   const g=this.physics.add.staticGroup(),floor=(y,hx)=>{for(let x=WL;x<WR;x+=16)if(hx==null||x<hx||x>=hx+HOLE)g.create(x+8,y+8,'tileT').setTint(0xf0b0c0)};
+  this.shots=this.physics.add.group({allowGravity:false});this.slimes=this.physics.add.group({allowGravity:false,immovable:true});
   const holes=[16,2,10,18,3,13,1,15,6,18,4,12,0,17,8,14,2].map(n=>WL+16*n); // 17층
   const slime=(a,b,y)=>{const sl=this.slimes.create(a,y-7,'slime');this.tweens.add({targets:sl,x:b,duration:(b-a)*14,yoyo:true,repeat:-1,ease:'Sine.easeInOut'})};
   holes.forEach((hx,i)=>{const y=120+i*GAP;floor(y,hx);
