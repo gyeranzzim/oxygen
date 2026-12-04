@@ -185,7 +185,7 @@ class Stage0 extends Phaser.Scene{constructor(){super('Stage0')}
 // ================= 혈관 스테이지 : 강제 스크롤·정지 게이지·갈림길 =================
 class Vessel extends Phaser.Scene{constructor(){super('Vessel')}
  create(){Save.set({stage:'Vessel'});const ui=this.ui=this.scene.get('UI');ui.reset();
-  this.cameras.main.setBackgroundColor('#5a1220');this.top=60;this.bot=H-60;this.mid=H/2;
+  this.cameras.main.setBackgroundColor('#5a1220').setRoundPixels(false);this.top=60; // 픽셀 스냅 끔: 움직이는 글씨 떨림 방지this.bot=H-60;this.mid=H/2;
   this.dots=[];for(let i=0;i<50;i++){const d=this.add.circle(Math.random()*W,Phaser.Math.Between(this.top,this.bot),Phaser.Math.Between(2,6),0xff8a8a,.25);d.k=.4+Math.random()*.6;this.dots.push(d)}
   this.add.rectangle(W/2,30,W,60,0x9b2c3a).setDepth(8);this.add.rectangle(W/2,H-30,W,60,0x9b2c3a).setDepth(8);
   this.rbc=this.add.image(200,this.mid,'rbc').setScale(2).setDepth(5);this.o=this.add.image(200,this.mid-24,'o2').setScale(2).setDepth(6);
@@ -203,6 +203,7 @@ class Vessel extends Phaser.Scene{constructor(){super('Vessel')}
   if(this.spawned===1)this.ui.setHint('목표로 가는 혈관 쪽으로 들어가세요');
   const div=this.add.rectangle(x,this.mid,360,36,0x9b2c3a).setOrigin(0,.5).setDepth(4);
   const a=this.add.text(x+20,this.mid-70,up?ok:ng,LB).setOrigin(0,.5).setDepth(7),b=this.add.text(x+20,this.mid+70,up?ng:ok,LB).setOrigin(0,.5).setDepth(7);
+  [a,b].forEach(l=>l.setResolution(2).texture.setFilter(Phaser.Textures.FilterMode.LINEAR)); // 부드럽게 보간
   this.objs.push({type:'fork',x,w:360,ans:up?'U':'D',done:false,parts:[[div,0],[a,20],[b,20]]});this.lastFork=this.dist}
  spawnClot(){const y=Phaser.Math.Between(this.top+30,this.bot-30);
   this.objs.push({type:'clot',x:W+40,w:60,y,parts:[[this.add.image(W+40,y,'clot').setScale(1.6).setDepth(4),0]]})}
