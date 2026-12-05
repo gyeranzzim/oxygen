@@ -32,6 +32,10 @@ const FORKS=[['대동맥활','오른관상동맥'],['팔머리동맥','왼총경
 
 let DBG=false;
 const DEV={'1':'Stage0','2':'Trachea','3':'Bronchi','4':'Cut21','5':'Vein','6':'Heart','7':'Vessel'}; // 개발용 단축키 (출시 전 삭제)
+const NOTCH=[[7,0],[3,3],[0,7]];
+function notch(a,b){const p=a.body,t=b.body,e=1;return NOTCH.some(([ix,iy])=>p.x+ix<t.right+e&&p.right-ix>t.x-e&&p.y+iy<t.bottom+e&&p.bottom-iy>t.y-e)}
+function notchDbg(sc){if(!sc.ng)sc.ng=sc.add.graphics().setDepth(1e6);const g=sc.ng.clear();if(!DBG)return;const b=sc.p.body,x=b.x,y=b.y,r=b.right,d=b.bottom;
+ g.lineStyle(1,0x00ffff).strokePoints([[x+7,y],[r-7,y],[r-7,y+3],[r-3,y+3],[r-3,y+7],[r,y+7],[r,d-7],[r-3,d-7],[r-3,d-3],[r-7,d-3],[r-7,d],[x+7,d],[x+7,d-3],[x+3,d-3],[x+3,d-7],[x,d-7],[x,y+7],[x+3,y+7],[x+3,y+3],[x+7,y+3]].map(([u,v])=>({x:u,y:v})),true)}
 const Save={key:'o2save',
  load(){try{return JSON.parse(localStorage.getItem(this.key))}catch(e){return null}},
  set(d){try{localStorage.setItem(this.key,JSON.stringify(d))}catch(e){}},
@@ -186,8 +190,8 @@ class Stage0 extends Phaser.Scene{constructor(){super('Stage0')}
   const g=this.physics.add.staticGroup(),seg=(a,b,y)=>{for(let x=a;x<b;x+=16)for(let yy=y;yy<270;yy+=16)g.create(x+8,yy+8,yy===y?'tileT':'tile')};
   seg(0,420,G);seg(480,600,G);seg(600,640,G-24);seg(640,680,G-48);seg(680,800,G-72);seg(800,1300,G);seg(1360,WW,G);
   const p=this.p=this.physics.add.sprite(this.cp,G-40,'o2').setVisible(false).setCollideWorldBounds(true);
-  p.body.setSize(26,26).setOffset(-1,-1);this.hb=this.add.zone(0,0,18,18);this.physics.add.existing(this.hb);this.hb.body.allowGravity=false;this.physics.add.collider(p,g);
-  this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>this.hb.setPosition(this.p.x,this.p.y)&&this.pv.setPosition(this.p.x,this.p.y-(this.p.body.allowGravity?4:0)+Math.sin(this.time.now/250)*1.5).setFlipX(this.dir<0)); // 떠다니는 표시용
+  p.body.setSize(26,26).setOffset(-1,-1);this.hb=this.add.zone(0,0,18,18);this.physics.add.existing(this.hb);this.hb.body.allowGravity=false;this.physics.add.collider(p,g,null,notch);p.body.debugShowBody=false;
+  this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(notchDbg(this),this.hb.setPosition(this.p.x,this.p.y))&&this.pv.setPosition(this.p.x,this.p.y-(this.p.body.allowGravity?4:0)+Math.sin(this.time.now/250)*1.5).setFlipX(this.dir<0)); // 떠다니는 표시용
   cam.startFollow(p,true,.12,.12);
   const f=this.physics.add.staticImage(860,G-12,'flag');
   this.physics.add.overlap(p,f,()=>{if(this.cp!==860){this.cp=860;Save.set({stage:'Stage0',cp:860});ui.toast('체크포인트 저장')}});
@@ -236,7 +240,7 @@ class Trachea extends Phaser.Scene{constructor(){super('Trachea')}
    for(let x=a;x<b;x+=128){const w=Math.min(128,b-x);this.add.tileSprite(x+w/2,G-2,w,4,'cil').setDepth(2)}});
   this.cilT=this.children.list.filter(o=>o.type==='TileSprite');
   const p=this.p=this.physics.add.sprite(this.cp,G-40,'o2').setVisible(false).setCollideWorldBounds(true);
-  p.body.setSize(26,26).setOffset(-1,-1);this.hb=this.add.zone(0,0,18,18);this.physics.add.existing(this.hb);this.hb.body.allowGravity=false;this.physics.add.collider(p,g);this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>this.hb.setPosition(this.p.x,this.p.y)&&this.pv.setPosition(this.p.x,this.p.y-(this.p.body.allowGravity?4:0)+Math.sin(this.time.now/250)*1.5).setFlipX(this.dir<0));
+  p.body.setSize(26,26).setOffset(-1,-1);this.hb=this.add.zone(0,0,18,18);this.physics.add.existing(this.hb);this.hb.body.allowGravity=false;this.physics.add.collider(p,g,null,notch);p.body.debugShowBody=false;this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(notchDbg(this),this.hb.setPosition(this.p.x,this.p.y))&&this.pv.setPosition(this.p.x,this.p.y-(this.p.body.allowGravity?4:0)+Math.sin(this.time.now/250)*1.5).setFlipX(this.dir<0));
   cam.startFollow(p,true,.12,.12);
   const drips=[450,1050,1300,1900,2160];
   this.pools=this.physics.add.staticGroup();
@@ -294,7 +298,7 @@ class Bronchi extends Phaser.Scene{constructor(){super('Bronchi')}
   const g=this.physics.add.staticGroup();
   m.forEach((r,y)=>r.forEach((v,x)=>{if(v)g.create(x*S+S/2,y*S+S/2,'tile').setDisplaySize(S,S).setTint(0xe8a0b8).refreshBody()}));
   const p=this.p=this.physics.add.sprite(S*1.5,S*1.5,'o2').setVisible(false).setCollideWorldBounds(true);
-  p.body.allowGravity=false;p.body.setSize(26,26).setOffset(-1,-1);this.hb=this.add.zone(0,0,18,18);this.physics.add.existing(this.hb);this.hb.body.allowGravity=false;this.physics.add.collider(p,g);this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>this.hb.setPosition(this.p.x,this.p.y)&&this.pv.setPosition(this.p.x,this.p.y-(this.p.body.allowGravity?4:0)+Math.sin(this.time.now/250)*1.5).setFlipX(this.dir<0));
+  p.body.allowGravity=false;p.body.setSize(26,26).setOffset(-1,-1);this.hb=this.add.zone(0,0,18,18);this.physics.add.existing(this.hb);this.hb.body.allowGravity=false;this.physics.add.collider(p,g,null,notch);p.body.debugShowBody=false;this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(notchDbg(this),this.hb.setPosition(this.p.x,this.p.y))&&this.pv.setPosition(this.p.x,this.p.y-(this.p.body.allowGravity?4:0)+Math.sin(this.time.now/250)*1.5).setFlipX(this.dir<0));
   cam.startFollow(p,true,.12,.12);
   const ex=this.add.rectangle((CW-1)*S+S/2,(CH-2)*S+S/2,S,S,0xffd1ec,.6);this.physics.add.existing(ex,true);
   this.physics.add.overlap(p,ex,()=>{if(this.done)return;this.done=true;ui.setHint('');cam.fadeOut(500);cam.once('camerafadeoutcomplete',()=>this.scene.start('Cut21'))});
@@ -325,7 +329,7 @@ class Heart extends Phaser.Scene{constructor(){super('Heart')}
   const g=this.physics.add.staticGroup();
   for(let x=0;x<WW;x+=16)for(let yy=G;yy<270;yy+=16)g.create(x+8,yy+8,yy===G?'tileT':'tile').setTint(0xff9aa8);
   const p=this.p=this.physics.add.sprite(40,G-40,'o2').setVisible(false).setCollideWorldBounds(true);
-  p.body.setSize(26,26).setOffset(-1,-1);this.hb=this.add.zone(0,0,18,18);this.physics.add.existing(this.hb);this.hb.body.allowGravity=false;this.physics.add.collider(p,g);this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>this.hb.setPosition(this.p.x,this.p.y)&&this.pv.setPosition(this.p.x,this.p.y-(this.p.body.allowGravity?4:0)+Math.sin(this.time.now/250)*1.5).setFlipX(this.dir<0));
+  p.body.setSize(26,26).setOffset(-1,-1);this.hb=this.add.zone(0,0,18,18);this.physics.add.existing(this.hb);this.hb.body.allowGravity=false;this.physics.add.collider(p,g,null,notch);p.body.debugShowBody=false;this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(notchDbg(this),this.hb.setPosition(this.p.x,this.p.y))&&this.pv.setPosition(this.p.x,this.p.y-(this.p.body.allowGravity?4:0)+Math.sin(this.time.now/250)*1.5).setFlipX(this.dir<0));
   cam.startFollow(p,true,.12,.12);
   // 3-3 (대동맥·동맥 혈관 스테이지)로 가는 문
   const door=this.add.rectangle(WW-60,G-20,26,40,0xffd1ec).setStrokeStyle(2,0xffffff);this.physics.add.existing(door,true);
