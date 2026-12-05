@@ -211,7 +211,7 @@ class Stage0 extends Phaser.Scene{constructor(){super('Stage0')}
   if(ui.busy||this.dead){p.setVelocityX(0);return}
   const L=k.left.isDown||t.L,R=k.right.isDown||t.R;
   p.setVelocityX(L?-140:R?140:0);if(L)this.dir=-1;if(R)this.dir=1;
-  if((k.up.isDown||this.k2.Z.isDown||t.J)&&p.body.blocked.down)p.setVelocityY(-360);
+  {const jh=k.up.isDown||this.k2.Z.isDown||t.J;if(jh&&p.body.blocked.down){p.setVelocityY(-360);this.jc=true}if(!jh&&this.jc&&p.body.velocity.y<0){p.setVelocityY(p.body.velocity.y*.4);this.jc=false}if(p.body.velocity.y>=0)this.jc=false}
   if((this.k2.X.isDown||t.A)&&time>this.cd){this.cd=time+300;
    const s=this.shots.create(p.x+this.dir*10,p.y,'shot');s.setVelocityX(this.dir*320);this.time.delayedCall(500,()=>s.destroy())}
   if(p.y>290)return this.die();
@@ -347,7 +347,7 @@ class Heart extends Phaser.Scene{constructor(){super('Heart')}
   if(ui.busy||this.done){p.setVelocityX(0);return}
   const L=k.left.isDown||t.L,R=k.right.isDown||t.R;
   p.setVelocityX(L?-140:R?140:0);if(L)this.dir=-1;if(R)this.dir=1;
-  if((k.up.isDown||this.kZ.isDown||t.J)&&p.body.blocked.down)p.setVelocityY(-360);
+  {const jh=k.up.isDown||this.kZ.isDown||t.J;if(jh&&p.body.blocked.down){p.setVelocityY(-360);this.jc=true}if(!jh&&this.jc&&p.body.velocity.y<0){p.setVelocityY(p.body.velocity.y*.4);this.jc=false}if(p.body.velocity.y>=0)this.jc=false}
  }
 }
 
