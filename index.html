@@ -221,64 +221,62 @@ class Stage0 extends Phaser.Scene{constructor(){super('Stage0')}
   cam.once('camerafadeoutcomplete',()=>this.scene.start('Trachea'))}
 }
 
-// ================= Stage 1-1 : 기관 (세로 하강) =================
-// 기관은 아래로 내려가는 관 → 세로 스테이지. 양쪽 벽 점액: 닿으면 사망 / 층층 발판의 구멍으로 하강 / 점액 슬라임 순찰
+// ================= Stage 1-1
 class Trachea extends Phaser.Scene{constructor(){super('Trachea')}
  create(){const ui=this.ui=this.scene.get('UI');ui.reset();
-  const WL=70,WR=410,FW=480,WH=1770,HOLE=48,GAP=95;this.GAP=GAP; // GAP: 층 간격
-  const sv=Save.load();this.cp=(sv&&sv.stage==='Trachea'&&Array.isArray(sv.cp)&&sv.cp)||[240,60];Save.set({stage:'Trachea',cp:this.cp});
-  const cam=this.cameras.main;cam.setBackgroundColor('#3a1e2a').setZoom(2).setBounds(0,0,FW,WH);
-  this.physics.world.gravity.y=900;this.physics.world.setBounds(0,0,FW,WH+200);
-  for(let y=0;y<WH;y+=40)this.add.rectangle(FW/2,y,WR-WL,14,0x5a2e40,.35); // 연골 고리 느낌 배경(임시)
-  const g=this.physics.add.staticGroup(),floor=(y,hx)=>{for(let x=WL;x<WR;x+=16)if(hx==null||x<hx||x>=hx+HOLE)g.create(x+8,y+8,'tileT').setTint(0xf0b0c0)};
-  this.shots=this.physics.add.group({allowGravity:false});this.slimes=this.physics.add.group({allowGravity:false,immovable:true});
-  const holes=[16,2,10,18,3,13,1,15,6,18,4,12,0,17,8,14,2].map(n=>WL+16*n); // 17층
-  // 슬라임끼리는 충돌 없음(서로 통과). 진행 방향으로 눈이 향하게 해서 엇갈려 지나가는 게 보이도록, 속도도 서로 다르게
-  // 슬라임: 플레이어가 같은 층에 있으면 천천히 다가오고, 없으면 좌우 순찰 (이동은 update에서). 슬라임끼리는 충돌 없음
-  const slime=(a,b,y,v=25)=>{const sl=this.slimes.create(a,y-7,'slime');Object.assign(sl,{lo:Math.min(a,b),hi:Math.max(a,b),fy:y,v,d:b>a?1:-1})}; // v: 순찰 속도(px/s)
-  holes.forEach((hx,i)=>{const y=120+i*GAP;floor(y,hx);
-   const left=[WL+12,hx-12],right=[hx+HOLE+12,WR-12],ok=([a,b])=>b-a>=40;
-   if(i>=holes.length-7){ // 아래 7개 층: 슬라임 2마리
-    const land=holes[i-1]+HOLE/2,near=land<hx?left:right,far=near===left?right:left; // near: 윗층 구멍 바로 아래(착지하는 쪽)
-    slime(...near,y); // 1마리는 반드시 착지 쪽
-    const s2=(Math.random()<.7||!ok(far))?near:far;slime(s2[1],s2[0],y,20)} // 2번째: 착지 쪽 70% / 반대쪽 30% (반대 방향에서 출발)
-   else if([1,3,5,6,9].includes(i)) // 0층(시작)·8층(체크포인트)은 슬라임 없음
-    slime(...[left,right].filter(ok).sort((p,q)=>(q[1]-q[0])-(p[1]-p[0]))[0],y)});
-  floor(WH-40,null);for(let x=WL;x<WR;x+=16)g.create(x+8,WH-40+24,'tile').setTint(0xf0b0c0);
-  // 양쪽 점액 벽
-  const walls=[this.add.rectangle(WL/2,WH/2,WL,WH,0xc8d84a),this.add.rectangle((FW+WR)/2,WH/2,FW-WR,WH,0xc8d84a)];
-  walls.forEach(w=>{w.setDepth(3);this.physics.add.existing(w,true)});
-  const p=this.p=this.physics.add.sprite(this.cp[0],this.cp[1],'o2').setVisible(false);
+  const sv=Save.load();this.cp=(sv&&sv.stage==='Trachea'&&typeof sv.cp==='number'&&sv.cp)||40;Save.set({stage:'Trachea',cp:this.cp});
+  const WW=2400,CEIL=32,cam=this.cameras.main;cam.setBackgroundColor('#3a1e2a').setZoom(2).setBounds(0,0,WW,270);
+  this.physics.world.gravity.y=900;this.physics.world.setBounds(0,0,WW,470);
+  for(let x=0;x<WW;x+=48)this.add.rectangle(x,130,26,200,0x5a2e40,.35).setScrollFactor(.7);
+  const g=this.physics.add.staticGroup(),T=0xf0b0c0;
+  for(let x=0;x<WW;x+=16){g.create(x+8,8,'tile').setTint(T);g.create(x+8,24,'tileT').setTint(T).setFlipY(true)}
+  const segs=[[0,700],[760,1600],[1660,WW]];this.gaps=[[700,760],[1600,1660]];
+  segs.forEach(([a,b])=>{for(let x=a;x<b;x+=16)for(let yy=G;yy<270;yy+=16)g.create(x+8,yy+8,yy===G?'tileT':'tile').setTint(T);
+   this.add.tileSprite((a+b)/2,G-2,b-a,4,'cil').setDepth(2)});
+  this.cilT=this.children.list.filter(o=>o.type==='TileSprite');
+  const p=this.p=this.physics.add.sprite(this.cp,G-40,'o2').setVisible(false).setCollideWorldBounds(true);
   p.body.setCircle(9,3,3);this.physics.add.collider(p,g);this.pv=this.add.image(0,0,'o2').setDepth(5);
   cam.startFollow(p,true,.12,.12);
-  this.physics.add.overlap(p,walls,()=>this.die());this.physics.add.overlap(p,this.slimes,()=>this.die());
+  const drips=[450,1050,1300,1900,2160];
+  this.pools=this.physics.add.staticGroup();
+  drips.forEach((x,i)=>{this.add.ellipse(x,CEIL+3,22,10,0xc8d84a).setDepth(3);
+   const pl=this.add.ellipse(x,G-2,44,10,0xc8d84a).setDepth(3);this.pools.add(pl);pl.body.setSize(36,6);
+   this.time.addEvent({delay:1800,startAt:i*350,loop:true,callback:()=>this.drops.create(x,CEIL+8,'drop')})});
+  this.drops=this.physics.add.group();this.physics.add.collider(this.drops,g,d=>d.destroy());
+  this.physics.add.overlap(p,this.drops,()=>this.die());this.physics.add.overlap(p,this.pools,()=>this.die());
+  this.shots=this.physics.add.group({allowGravity:false});this.slimes=this.physics.add.group({allowGravity:false,immovable:true});
+  [[850,1000],[1400,1560],[1700,1850],[1960,2100]].forEach(([a,b])=>{const sl=this.slimes.create(a+Math.random()*(b-a),G-7,'slime');Object.assign(sl,{lo:a,hi:b,d:Math.random()<.5?1:-1})});
+  this.physics.add.overlap(p,this.slimes,()=>this.die());
   this.physics.add.overlap(this.shots,this.slimes,(a,b)=>{a.destroy();b.destroy()});
-  const cpY=120+8*GAP-12,cpX=Math.round((holes[8]+HOLE+WR)/2),f=this.physics.add.staticImage(cpX,cpY,'flag');
-  this.physics.add.overlap(p,f,()=>{if(this.cp[1]!==cpY){this.cp=[cpX,cpY];Save.set({stage:'Trachea',cp:this.cp});ui.toast('체크포인트 저장')}});
-  const door=this.add.rectangle(FW/2,WH-60,26,40,0xffd1ec).setStrokeStyle(2,0xffffff);this.physics.add.existing(door,true);
-  this.physics.add.overlap(p,door,()=>{if(this.done)return;this.done=true;ui.setHint('');cam.fadeOut(500);cam.once('camerafadeoutcomplete',()=>this.scene.start('Bronchi'))});
-  this.zones=[]; // 가이드 텍스트 없음 (튜토리얼은 Stage 0만)
+  const f=this.physics.add.staticImage(1180,G-12,'flag');
+  this.physics.add.overlap(p,f,()=>{if(this.cp!==1180){this.cp=1180;Save.set({stage:'Trachea',cp:1180});ui.toast('체크포인트 저장')}});
+  const door=this.add.rectangle(WW-60,G-20,26,40,0xffd1ec).setStrokeStyle(2,0xffffff);this.physics.add.existing(door,true);
+  this.physics.add.overlap(p,door,()=>{if(this.done)return;this.done=true;cam.fadeOut(500);cam.once('camerafadeoutcomplete',()=>this.scene.start('Bronchi'))});
+  this.time.addEvent({delay:10000,loop:true,callback:()=>{if(this.done)return;ui.toast('기침이 온다…!');
+   this.time.delayedCall(900,()=>{this.wind=true;cam.shake(1500,.006);
+    const ev=this.time.addEvent({delay:40,repeat:35,callback:()=>{const v=cam.worldView,l=this.add.rectangle(v.right,v.y+30+Math.random()*(v.height-60),20+Math.random()*30,2,0xffffff,.6).setDepth(6);
+     this.tweens.add({targets:l,x:v.x-40,duration:400,onComplete:()=>l.destroy()})}});
+    this.time.delayedCall(1500,()=>this.wind=false)})}});
   this.k=this.input.keyboard.createCursorKeys();this.k2=this.input.keyboard.addKeys('Z,X');
   ui.pad([['L',80,H-70,'◀'],['R',190,H-70,'▶'],['A',W-200,H-70,'공격'],['J',W-90,H-70,'점프']]);
-  ui.setStage('Stage 1-1 기관');Object.assign(this,{dir:1,cd:0,dead:false,done:false,h:null});
+  ui.setStage('Stage 1-1 기관');Object.assign(this,{dir:1,cd:0,dead:false,done:false,wind:false});
  }
  update(time,delta){const p=this.p,ui=this.ui,t=ui.st,k=this.k,dt=Math.min(delta,50)/1000;
+  this.cilT.forEach(c=>c.tilePositionX+=1);
   this.pv.setPosition(p.x,p.y-4+Math.sin(time/250)*1.5).setFlipX(this.dir<0);
-  this.slimes.children.iterate(sl=>{if(!sl)return;const here=p.y>sl.fy-this.GAP+4&&p.y<sl.fy&&!this.dead;
-   if(!here)sl.ch=false;else if(p.body.blocked.down)sl.ch=true;
-   if(sl.ch){const dx=p.x-sl.x;if(Math.abs(dx)>2)sl.d=Math.sign(dx);sl.x=Phaser.Math.Clamp(sl.x+Math.sign(dx)*Math.min(Math.abs(dx),75*dt),sl.lo,sl.hi)} // 추적: 55px/s (순찰 20~25px/s보다 확실히 빠르게)
-   else{sl.x+=sl.d*sl.v*dt;if(sl.x>=sl.hi){sl.x=sl.hi;sl.d=-1}if(sl.x<=sl.lo){sl.x=sl.lo;sl.d=1}} // 순찰
+  this.slimes.children.iterate(sl=>{if(!sl)return;const dx=p.x-sl.x;sl.ch=!this.dead&&Math.abs(dx)<130&&Math.abs(p.y-sl.y)<40;
+   if(sl.ch){if(Math.abs(dx)>2)sl.d=Math.sign(dx);sl.x=Phaser.Math.Clamp(sl.x+Math.sign(dx)*Math.min(Math.abs(dx),75*dt),sl.lo,sl.hi)}
+   else{sl.x+=sl.d*25*dt;if(sl.x>=sl.hi){sl.x=sl.hi;sl.d=-1}if(sl.x<=sl.lo){sl.x=sl.lo;sl.d=1}}
    sl.setFlipX(sl.d<0);if(sl.ch)sl.clearTint();else sl.setTint(0x9ab8d0)});
   if(ui.busy||this.dead||this.done){p.setVelocityX(0);return}
-  const L=k.left.isDown||t.L,R=k.right.isDown||t.R;
-  p.setVelocityX(L?-140:R?140:0);if(L)this.dir=-1;if(R)this.dir=1;
-  if((k.up.isDown||this.k2.Z.isDown||t.J)&&p.body.blocked.down)p.setVelocityY(-360);
+  const gr=p.body.blocked.down,L=k.left.isDown||t.L,R=k.right.isDown||t.R;
+  p.setVelocityX((L?-140:R?140:0)+(gr?-50:0)+(this.wind?-230:0));if(L)this.dir=-1;if(R)this.dir=1;
+  if((k.up.isDown||this.k2.Z.isDown||t.J)&&gr)p.setVelocityY(-360);
   if((this.k2.X.isDown||t.A)&&time>this.cd){this.cd=time+300;
    const s=this.shots.create(p.x+this.dir*10,p.y,'shot');s.setVelocityX(this.dir*320);this.time.delayedCall(500,()=>s.destroy())}
-  let h='';for(const[y,tx]of this.zones)if(p.y>=y)h=tx;if(h!==this.h){this.h=h;ui.setHint(h)}
+  if(p.y>290)this.die();
  }
- die(){if(this.dead)return;this.dead=true;
-  this.ui.death('사망',()=>this.scene.restart(),900)} // 재시작: 저장된 체크포인트에서 부활 + 슬라임 전부 복구
+ die(){if(this.dead)return;this.dead=true;this.ui.death('사망',()=>this.scene.restart(),900)}
 }
 
 // ================= Stage 1-2 : 기관지 미로 (상하좌우 자유 이동) =================
