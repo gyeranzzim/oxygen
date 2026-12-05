@@ -229,38 +229,51 @@ class Stage0 extends Phaser.Scene{constructor(){super('Stage0')}
 // ================= Stage 1-1
 class Trachea extends Phaser.Scene{constructor(){super('Trachea')}
  create(){const ui=this.ui=this.scene.get('UI');ui.reset();
-  const sv=Save.load();this.cp=(sv&&sv.stage==='Trachea'&&typeof sv.cp==='number'&&sv.cp)||40;Save.set({stage:'Trachea',cp:this.cp});
-  const WW=2400,CEIL=32,cam=this.cameras.main;cam.setBackgroundColor('#3a1e2a').setZoom(2).setBounds(0,0,WW,270);
-  this.physics.world.gravity.y=900;this.physics.world.setBounds(0,0,WW,470);
-  for(let x=0;x<WW;x+=48)this.add.rectangle(x,130,26,200,0x5a2e40,.35).setScrollFactor(.7);
-  const g=this.physics.add.staticGroup(),T=0xf0b0c0;
-  for(let x=0;x<WW;x+=16){g.create(x+8,8,'tile').setTint(T);g.create(x+8,24,'tileT').setTint(T).setFlipY(true)}
-  const segs=[[0,704],[768,1600],[1664,WW]];
-  segs.forEach(([a,b])=>{for(let x=a;x<b;x+=16)for(let yy=G;yy<270;yy+=16)g.create(x+8,yy+8,yy===G?'tileT':'tile').setTint(T);
-   for(let x=a;x<b;x+=128){const w=Math.min(128,b-x);this.add.tileSprite(x+w/2,G-2,w,4,'cil').setDepth(2)}});
-  this.cilT=this.children.list.filter(o=>o.type==='TileSprite');
-  const p=this.p=this.physics.add.sprite(this.cp,G-40,'o2').setVisible(false).setCollideWorldBounds(true);
-  p.body.setSize(26,26).setOffset(-1,-1);this.hb=this.add.zone(0,0,18,18);this.physics.add.existing(this.hb);this.hb.body.allowGravity=false;this.physics.add.collider(p,g,null,notch);p.body.debugShowBody=false;this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(notchDbg(this),this.hb.setPosition(this.p.x,this.p.y))&&this.pv.setPosition(this.p.x,this.p.y-(this.p.body.allowGravity?4:0)+Math.sin(this.time.now/250)*1.5).setFlipX(this.dir<0));
+  const sv=Save.load();this.cp=(sv&&sv.stage==='Trachea'&&Array.isArray(sv.cp)&&sv.cp)||[60,600];Save.set({stage:'Trachea',cp:this.cp});
+  const WW=3150,WH=720,T=0xf0b0c0,cam=this.cameras.main;cam.setBackgroundColor('#3a1e2a').setZoom(2).setBounds(0,0,WW,WH);
+  this.physics.world.gravity.y=900;this.physics.world.setBounds(0,0,WW,WH+200);
+  for(let x=0;x<WW;x+=48)this.add.rectangle(x,WH/2,26,WH,0x5a2e40,.3).setScrollFactor(.7);
+  const g=this.physics.add.staticGroup(),hz=this.physics.add.staticGroup();this.cilR=[];
+  const solid=(x,y,w,h,top)=>{this.add.tileSprite(x+w/2,y+h/2,w,h,'tile').setTint(T);if(top)this.add.tileSprite(x+w/2,y+8,w,16,'tileT').setTint(T);const z=this.add.zone(x+w/2,y+h/2,w,h);g.add(z);return z};
+  const cil=(x0,x1,y)=>{this.cilR.push([x0,x1,y]);for(let x=x0;x<x1;x+=128){const w=Math.min(128,x1-x);this.add.tileSprite(x+w/2,y-2,w,4,'cil').setDepth(2)}};
+  const haz=(x,y,w,h)=>{const r=this.add.rectangle(x+w/2,y+h/2,w,h,0xc8d84a).setDepth(3);hz.add(r)};
+  solid(0,0,1536,480);solid(1536,0,WW-1536,270);
+  solid(0,640,768,80,1);cil(0,768,640);solid(832,640,320,80,1);cil(832,1152,640);
+  solid(1152,672,960,48);haz(1152,652,960,20);
+  solid(2112,640,192,80,1);cil(2112,2288,640);
+  solid(336,608,48,32,1);solid(384,576,32,64,1);
+  [[1184,600,144],[1456,560,160],[1712,580,64],[1824,616,80],[1984,624,112],[1856,568,128]].forEach(([x,y,w])=>solid(x,y,w,16,1));
+  solid(2000,520,304,40,1);solid(2288,560,16,80);
+  const bw=this.add.rectangle(2176,600,32,80,0x8a5a6a).setStrokeStyle(2,0xd0a0b0).setDepth(2);g.add(bw);bw.hp=3;
+  const item=this.add.ellipse(2256,624,14,10,0xffffff).setDepth(2);this.physics.add.existing(item,true);
+  haz(2304,600,576,120);
+  [[2336,500,96],[2496,480,64],[2624,500,80],[2752,490,48]].forEach(([x,y,w])=>solid(x,y,w,16,1));
+  solid(2880,520,WW-2880,200,1);cil(2880,WW,520);
+  haz(484,480,52,72);this.add.ellipse(1020,484,30,14,0xc8d84a).setDepth(3);
+  const p=this.p=this.physics.add.sprite(this.cp[0],this.cp[1],'o2').setVisible(false);
+  p.body.setSize(26,26).setOffset(-1,-1);this.hb=this.add.zone(0,0,18,18);this.physics.add.existing(this.hb);this.hb.body.allowGravity=false;
+  this.physics.add.collider(p,g,null,notch);p.body.debugShowBody=false;
+  this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(notchDbg(this),this.hb.setPosition(this.p.x,this.p.y))&&this.pv.setPosition(this.p.x,this.p.y-4+Math.sin(this.time.now/250)*1.5).setFlipX(this.dir<0));
   cam.startFollow(p,true,.12,.12);
-  const drips=[450,1050,1300,1900,2160];
-  this.pools=this.physics.add.staticGroup();
-  drips.forEach((x,i)=>{this.add.ellipse(x,CEIL+3,22,10,0xc8d84a).setDepth(3);
-   const pl=this.add.ellipse(x,G-2,44,10,0xc8d84a).setDepth(3);this.pools.add(pl);pl.body.setSize(36,6);
-   this.time.addEvent({delay:1800,startAt:i*350,loop:true,callback:()=>this.drops.create(x,CEIL+8,'drop')})});
-  this.drops=this.physics.add.group();this.physics.add.collider(this.drops,g,d=>d.destroy());
-  this.physics.add.overlap(this.hb,this.drops,()=>this.die());this.physics.add.overlap(this.hb,this.pools,()=>this.die());
+  this.drops=this.physics.add.group();this.physics.add.collider(this.drops,g,d=>d.destroy());this.physics.add.collider(this.drops,hz,d=>d.destroy());
+  [[1020,488],[2450,274],[2590,274],[2720,274],[2820,274],[2860,274]].forEach(([x,y],i)=>{if(y<300)this.add.ellipse(x,y-2,22,10,0xc8d84a).setDepth(3);
+   this.time.addEvent({delay:1800,startAt:(i*370)%1800,loop:true,callback:()=>this.drops.create(x,y+6,'drop')})});
+  this.physics.add.overlap(this.hb,this.drops,()=>this.die());this.physics.add.overlap(this.hb,hz,()=>this.die());
   this.shots=this.physics.add.group({allowGravity:false});this.slimes=this.physics.add.group({allowGravity:false,immovable:true});
-  [[850,1000],[1400,1560],[1700,1850],[1960,2100]].forEach(([a,b])=>{const sl=this.slimes.create(a+Math.random()*(b-a),G-7,'slime');Object.assign(sl,{lo:a,hi:b,d:Math.random()<.5?1:-1})});
+  const mk=(x,y,lo,hi,land)=>{const sl=this.slimes.create(x,land?y:y-7,'slime');Object.assign(sl,{lo,hi,d:Math.random()<.5?1:-1,on:!land,ly:(land||y)-7});if(land)sl.setFlipY(true)};
+  mk(560,640,420,740);mk(640,488,420,740,640);mk(1520,488,1462,1610,560);
   this.physics.add.overlap(this.hb,this.slimes,()=>this.die());
   this.physics.add.overlap(this.shots,this.slimes,(a,b)=>{a.destroy();b.destroy()});
-  const f=this.physics.add.staticImage(1180,G-12,'flag');
-  this.physics.add.overlap(p,f,()=>{if(this.cp!==1180){this.cp=1180;Save.set({stage:'Trachea',cp:1180});ui.toast('체크포인트 저장')}});
-  const door=this.add.rectangle(WW-60,G-20,26,40,0xffd1ec).setStrokeStyle(2,0xffffff);this.physics.add.existing(door,true);
+  this.physics.add.overlap(this.shots,bw,(a,b)=>{const s=a===bw?b:a;s.destroy();if(!bw.active)return;bw.hp--;bw.setFillStyle(0xffffff);this.time.delayedCall(80,()=>bw.active&&bw.setFillStyle(0x8a5a6a));if(bw.hp<=0)bw.destroy()});
+  this.physics.add.overlap(p,item,()=>{if(!item.active)return;item.destroy();ui.toast('무언가를 얻었다')});
+  const flag=(x,y)=>{const f=this.physics.add.staticImage(x,y-12,'flag');this.physics.add.overlap(p,f,()=>{if(this.cp[0]!==x){this.cp=[x,y-30];Save.set({stage:'Trachea',cp:this.cp});ui.toast('체크포인트 저장')}})};
+  flag(1100,640);flag(2240,520);
+  const door=this.add.rectangle(WW-40,500,26,40,0xffd1ec).setStrokeStyle(2,0xffffff);this.physics.add.existing(door,true);
   this.physics.add.overlap(p,door,()=>{if(this.done)return;this.done=true;cam.fadeOut(500);cam.once('camerafadeoutcomplete',()=>this.scene.start('Bronchi'))});
   this.time.addEvent({delay:9000,loop:true,callback:()=>{if(this.done)return;const cg=ui.cough;ui.tweens.killTweensOf(cg);cg.setAlpha(0);
    ui.tweens.add({targets:cg,alpha:.55,duration:2000});
    this.time.delayedCall(2000,()=>{if(this.done)return;this.wind=true;cam.shake(1500,.006);ui.tweens.killTweensOf(cg);cg.setAlpha(1);ui.tweens.add({targets:cg,alpha:0,duration:1500});
-    const ev=this.time.addEvent({delay:40,repeat:35,callback:()=>{const v=cam.worldView,l=this.add.rectangle(v.right,v.y+30+Math.random()*(v.height-60),20+Math.random()*30,2,0xffffff,.6).setDepth(6);
+    this.time.addEvent({delay:40,repeat:35,callback:()=>{const v=cam.worldView,l=this.add.rectangle(v.right,v.y+30+Math.random()*(v.height-60),20+Math.random()*30,2,0xffffff,.6).setDepth(6);
      this.tweens.add({targets:l,x:v.x-40,duration:400,onComplete:()=>l.destroy()})}});
     this.time.delayedCall(1500,()=>this.wind=false)})}});
   this.k=this.input.keyboard.createCursorKeys();this.k2=this.input.keyboard.addKeys('Z,X');
@@ -268,18 +281,21 @@ class Trachea extends Phaser.Scene{constructor(){super('Trachea')}
   ui.setStage('Stage 1-1 기관');Object.assign(this,{dir:1,cd:0,dead:false,done:false,wind:false});
  }
  update(time,delta){const p=this.p,ui=this.ui,t=ui.st,k=this.k,dt=Math.min(delta,50)/1000;
-  this.cilT.forEach(c=>c.tilePositionX+=1);
-  this.slimes.children.iterate(sl=>{if(!sl)return;const dx=p.x-sl.x;sl.ch=!this.dead&&Math.abs(dx)<130&&p.y<sl.y+20&&p.y>sl.y-110;
+  this.children.list.forEach(o=>{if(o.type==='TileSprite'&&o.texture.key==='cil')o.tilePositionX+=1});
+  this.slimes.children.iterate(sl=>{if(!sl)return;const dx=p.x-sl.x;
+   if(!sl.on){if(!sl.fall&&Math.abs(dx)<70&&p.y>sl.y){sl.fall=1;sl.setFlipY(false);this.tweens.add({targets:sl,y:sl.ly,duration:450,ease:'Quad.easeIn',onComplete:()=>sl.on=true})}return}
+   sl.ch=!this.dead&&Math.abs(dx)<130&&p.y<sl.y+20&&p.y>sl.y-110;
    if(sl.ch){if(Math.abs(dx)>2)sl.d=Math.sign(dx);sl.x=Phaser.Math.Clamp(sl.x+Math.sign(dx)*Math.min(Math.abs(dx),75*dt),sl.lo,sl.hi)}
    else{sl.x+=sl.d*25*dt;if(sl.x>=sl.hi){sl.x=sl.hi;sl.d=-1}if(sl.x<=sl.lo){sl.x=sl.lo;sl.d=1}}
    sl.setFlipX(sl.d<0);if(sl.ch)sl.clearTint();else sl.setTint(0x9ab8d0)});
   if(ui.busy||this.dead||this.done){p.setVelocityX(0);return}
-  const gr=p.body.blocked.down,L=k.left.isDown||t.L,R=k.right.isDown||t.R;
-  p.setVelocityX((L?-140:R?140:0)+(gr?-50:0)+(this.wind?-207:0));if(L)this.dir=-1;if(R)this.dir=1;
+  const gr=p.body.blocked.down,b=p.body.bottom,onC=gr&&this.cilR.some(([a,c,y])=>p.x>=a&&p.x<c&&Math.abs(b-y)<4);
+  const L=k.left.isDown||t.L,R=k.right.isDown||t.R;
+  p.setVelocityX((L?-140:R?140:0)+(onC?-50:0)+(this.wind?-207:0));if(L)this.dir=-1;if(R)this.dir=1;
   if((k.up.isDown||this.k2.Z.isDown||t.J)&&gr)p.setVelocityY(-360);
   if((this.k2.X.isDown||t.A)&&time>this.cd){this.cd=time+300;
    const s=this.shots.create(p.x+this.dir*10,p.y,'shot');s.setVelocityX(this.dir*320);this.time.delayedCall(500,()=>s.destroy())}
-  if(p.y>290)this.die();
+  if(p.y>740)this.die();
  }
  die(){if(this.dead)return;this.dead=true;this.ui.death('사망',()=>this.scene.restart(),900)}
 }
