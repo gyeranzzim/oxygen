@@ -69,8 +69,8 @@ function goFull(s){try{if(s.scale.fullscreen.available&&!s.scale.isFullscreen)s.
 // ================= UI 씬 (항상 맨 위, 확대 안 됨) =================
 class UI extends Phaser.Scene{constructor(){super('UI')}
  create(){this.st={};this.btns=[];this.over=[];this.q=[];this.busy=false;this.dOn=false;this.t=0;
-  const ct=this.textures.exists('coughG')?null:this.textures.createCanvas('coughG',240,H);if(ct){const c=ct.context,gr=c.createLinearGradient(0,0,240,0);gr.addColorStop(0,'rgba(150,150,150,0)');gr.addColorStop(1,'rgba(150,150,150,1)');c.fillStyle=gr;c.fillRect(0,0,240,H);ct.refresh()}
-  this.cough=this.add.image(W-120,H/2,'coughG').setDepth(7).setAlpha(0);
+  const ct=this.textures.exists('coughG')?null:this.textures.createCanvas('coughG',420,H);if(ct){const c=ct.context,gr=c.createLinearGradient(0,0,420,0);gr.addColorStop(0,'rgba(150,150,150,0)');gr.addColorStop(1,'rgba(150,150,150,1)');c.fillStyle=gr;c.fillRect(0,0,420,H);ct.refresh()}
+  this.cough=this.add.image(W-210,H/2,'coughG').setDepth(7).setAlpha(0);
   this.stg=this.add.text(W/2,12,'',F).setOrigin(.5,0).setDepth(10); // 스테이지·위치 표시
   const hz=this.add.zone(W/2,30,380,50).setInteractive();let ht=null;const hc=()=>{if(ht){ht.remove();ht=null}};
   hz.on('pointerdown',()=>{hc();ht=this.time.delayedCall(2000,()=>{ht=null;if(!this.stg.text)return;DBG=!DBG;this.toast('히트박스 '+(DBG?'ON':'OFF'))})}).on('pointerup',hc).on('pointerout',hc);
@@ -253,7 +253,7 @@ class Trachea extends Phaser.Scene{constructor(){super('Trachea')}
   this.physics.add.overlap(p,f,()=>{if(this.cp!==1180){this.cp=1180;Save.set({stage:'Trachea',cp:1180});ui.toast('체크포인트 저장')}});
   const door=this.add.rectangle(WW-60,G-20,26,40,0xffd1ec).setStrokeStyle(2,0xffffff);this.physics.add.existing(door,true);
   this.physics.add.overlap(p,door,()=>{if(this.done)return;this.done=true;cam.fadeOut(500);cam.once('camerafadeoutcomplete',()=>this.scene.start('Bronchi'))});
-  this.time.addEvent({delay:10000,loop:true,callback:()=>{if(this.done)return;const cg=ui.cough;ui.tweens.killTweensOf(cg);cg.setAlpha(0);
+  this.time.addEvent({delay:8000,loop:true,callback:()=>{if(this.done)return;const cg=ui.cough;ui.tweens.killTweensOf(cg);cg.setAlpha(0);
    ui.tweens.add({targets:cg,alpha:.55,duration:2000});
    this.time.delayedCall(2000,()=>{if(this.done)return;this.wind=true;cam.shake(1500,.006);ui.tweens.killTweensOf(cg);cg.setAlpha(1);ui.tweens.add({targets:cg,alpha:0,duration:1500});
     const ev=this.time.addEvent({delay:40,repeat:35,callback:()=>{const v=cam.worldView,l=this.add.rectangle(v.right,v.y+30+Math.random()*(v.height-60),20+Math.random()*30,2,0xffffff,.6).setDepth(6);
