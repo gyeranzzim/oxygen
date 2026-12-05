@@ -281,7 +281,7 @@ class Trachea extends Phaser.Scene{constructor(){super('Trachea')}
   const gr=p.body.blocked.down,b=p.body.bottom,onC=gr&&this.cilR.some(([a,c,y])=>p.x>=a&&p.x<c&&Math.abs(b-y)<4);
   const L=k.left.isDown||t.L,R=k.right.isDown||t.R;
   p.setVelocityX((L?-140:R?140:0)+(onC?-50:0)+(this.wind?-207:0));if(L)this.dir=-1;if(R)this.dir=1;
-  if((k.up.isDown||this.k2.Z.isDown||t.J)&&gr)p.setVelocityY(-360);
+  {const jh=k.up.isDown||this.k2.Z.isDown||t.J;if(jh&&gr){p.setVelocityY(-360);this.jc=true}if(!jh&&this.jc&&p.body.velocity.y<0){p.setVelocityY(p.body.velocity.y*.4);this.jc=false}if(p.body.velocity.y>=0)this.jc=false}
   if((this.k2.X.isDown||t.A)&&time>this.cd){this.cd=time+300;
    const s=this.shots.create(p.x+this.dir*10,p.y,'shot');s.setVelocityX(this.dir*320);this.time.delayedCall(500,()=>s.destroy())}
   if(p.y>740)this.die();
