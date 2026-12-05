@@ -231,7 +231,7 @@ class Trachea extends Phaser.Scene{constructor(){super('Trachea')}
   for(let x=0;x<WW;x+=48)this.add.rectangle(x,130,26,200,0x5a2e40,.35).setScrollFactor(.7);
   const g=this.physics.add.staticGroup(),T=0xf0b0c0;
   for(let x=0;x<WW;x+=16){g.create(x+8,8,'tile').setTint(T);g.create(x+8,24,'tileT').setTint(T).setFlipY(true)}
-  const segs=[[0,700],[760,1600],[1660,WW]];this.gaps=[[700,760],[1600,1660]];
+  const segs=[[0,704],[768,1600],[1664,WW]];
   segs.forEach(([a,b])=>{for(let x=a;x<b;x+=16)for(let yy=G;yy<270;yy+=16)g.create(x+8,yy+8,yy===G?'tileT':'tile').setTint(T);
    for(let x=a;x<b;x+=128){const w=Math.min(128,b-x);this.add.tileSprite(x+w/2,G-2,w,4,'cil').setDepth(2)}});
   this.cilT=this.children.list.filter(o=>o.type==='TileSprite');
