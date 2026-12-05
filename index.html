@@ -238,9 +238,9 @@ class Trachea extends Phaser.Scene{constructor(){super('Trachea')}
   const cil=(x0,x1,y)=>{this.cilR.push([x0,x1,y]);for(let x=x0;x<x1;x+=128){const w=Math.min(128,x1-x);this.add.tileSprite(x+w/2,y-2,w,4,'cil').setDepth(2)}};
   const haz=(x,y,w,h)=>{const r=this.add.rectangle(x+w/2,y+h/2,w,h,0xc8d84a).setDepth(3);hz.add(r)};
   solid(0,0,1536,480);solid(1536,0,WW-1536,270);
-  solid(0,640,768,80,1);cil(0,768,640);solid(832,640,320,80,1);cil(832,1152,640);
+  solid(0,640,768,80,1);solid(832,640,320,80,1);
   solid(1152,672,960,48);haz(1152,652,960,20);
-  solid(2112,640,192,80,1);cil(2112,2288,640);
+  solid(2112,640,192,80,1);
   solid(336,608,48,32,1);solid(384,576,32,64,1);
   [[1184,600,144],[1456,560,160],[1712,580,64],[1824,616,80],[1984,624,112],[1856,568,128]].forEach(([x,y,w])=>solid(x,y,w,16,1));
   solid(2000,520,304,40,1);solid(2288,560,16,80);
@@ -248,7 +248,7 @@ class Trachea extends Phaser.Scene{constructor(){super('Trachea')}
   const item=this.add.ellipse(2256,624,14,10,0xffffff).setDepth(2);this.physics.add.existing(item,true);
   haz(2304,600,576,120);
   [[2336,500,96],[2496,480,64],[2624,500,80],[2752,490,48]].forEach(([x,y,w])=>solid(x,y,w,16,1));
-  solid(2880,520,WW-2880,200,1);cil(2880,WW,520);
+  solid(2880,520,WW-2880,200,1);
   haz(484,480,52,72);this.add.ellipse(1020,484,30,14,0xc8d84a).setDepth(3);
   const p=this.p=this.physics.add.sprite(this.cp[0],this.cp[1],'o2').setVisible(false);
   p.body.setSize(26,26).setOffset(-1,-1);this.hb=this.add.zone(0,0,18,18);this.physics.add.existing(this.hb);this.hb.body.allowGravity=false;
@@ -270,12 +270,6 @@ class Trachea extends Phaser.Scene{constructor(){super('Trachea')}
   flag(1100,640);flag(2240,520);
   const door=this.add.rectangle(WW-40,500,26,40,0xffd1ec).setStrokeStyle(2,0xffffff);this.physics.add.existing(door,true);
   this.physics.add.overlap(p,door,()=>{if(this.done)return;this.done=true;cam.fadeOut(500);cam.once('camerafadeoutcomplete',()=>this.scene.start('Bronchi'))});
-  this.time.addEvent({delay:9000,loop:true,callback:()=>{if(this.done)return;const cg=ui.cough;ui.tweens.killTweensOf(cg);cg.setAlpha(0);
-   ui.tweens.add({targets:cg,alpha:.55,duration:2000});
-   this.time.delayedCall(2000,()=>{if(this.done)return;this.wind=true;cam.shake(1500,.006);ui.tweens.killTweensOf(cg);cg.setAlpha(1);ui.tweens.add({targets:cg,alpha:0,duration:1500});
-    this.time.addEvent({delay:40,repeat:35,callback:()=>{const v=cam.worldView,l=this.add.rectangle(v.right,v.y+30+Math.random()*(v.height-60),20+Math.random()*30,2,0xffffff,.6).setDepth(6);
-     this.tweens.add({targets:l,x:v.x-40,duration:400,onComplete:()=>l.destroy()})}});
-    this.time.delayedCall(1500,()=>this.wind=false)})}});
   this.k=this.input.keyboard.createCursorKeys();this.k2=this.input.keyboard.addKeys('Z,X');
   ui.pad([['L',80,H-70,'◀'],['R',190,H-70,'▶'],['A',W-200,H-70,'공격'],['J',W-90,H-70,'점프']]);
   ui.setStage('Stage 1-1 기관');Object.assign(this,{dir:1,cd:0,dead:false,done:false,wind:false});
