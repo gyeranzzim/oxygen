@@ -255,10 +255,10 @@ class Trachea extends Phaser.Scene{constructor(){super('Trachea')}
   this.physics.add.overlap(p,door,()=>{if(this.done)return;this.done=true;cam.fadeOut(500);cam.once('camerafadeoutcomplete',()=>this.scene.start('Bronchi'))});
   this.time.addEvent({delay:8000,loop:true,callback:()=>{if(this.done)return;const cg=ui.cough;ui.tweens.killTweensOf(cg);cg.setAlpha(0);
    ui.tweens.add({targets:cg,alpha:.55,duration:2000});
-   this.time.delayedCall(2000,()=>{if(this.done)return;this.wind=true;cam.shake(1500,.006);ui.tweens.killTweensOf(cg);cg.setAlpha(1);ui.tweens.add({targets:cg,alpha:0,duration:1500});
-    const ev=this.time.addEvent({delay:40,repeat:35,callback:()=>{const v=cam.worldView,l=this.add.rectangle(v.right,v.y+30+Math.random()*(v.height-60),20+Math.random()*30,2,0xffffff,.6).setDepth(6);
+   this.time.delayedCall(2000,()=>{if(this.done)return;this.wind=true;cam.shake(1000,.006);ui.tweens.killTweensOf(cg);cg.setAlpha(1);ui.tweens.add({targets:cg,alpha:0,duration:1000});
+    const ev=this.time.addEvent({delay:40,repeat:24,callback:()=>{const v=cam.worldView,l=this.add.rectangle(v.right,v.y+30+Math.random()*(v.height-60),20+Math.random()*30,2,0xffffff,.6).setDepth(6);
      this.tweens.add({targets:l,x:v.x-40,duration:400,onComplete:()=>l.destroy()})}});
-    this.time.delayedCall(1500,()=>this.wind=false)})}});
+    this.time.delayedCall(1000,()=>this.wind=false)})}});
   this.k=this.input.keyboard.createCursorKeys();this.k2=this.input.keyboard.addKeys('Z,X');
   ui.pad([['L',80,H-70,'◀'],['R',190,H-70,'▶'],['A',W-200,H-70,'공격'],['J',W-90,H-70,'점프']]);
   ui.setStage('Stage 1-1 기관');Object.assign(this,{dir:1,cd:0,dead:false,done:false,wind:false});
