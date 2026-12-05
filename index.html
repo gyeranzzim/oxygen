@@ -239,11 +239,11 @@ class Trachea extends Phaser.Scene{constructor(){super('Trachea')}
   const haz=(x,y,w,h)=>{const r=this.add.rectangle(x+w/2,y+h/2,w,h,0xc8d84a).setDepth(3);hz.add(r)};
   solid(0,0,1536,480);solid(1536,0,WW-1536,270);
   solid(0,640,768,80,1);solid(832,640,320,80,1);
-  solid(1152,672,960,48);haz(1152,652,960,20);
-  solid(2112,640,192,80,1);
+  solid(1152,672,896,48);haz(1152,652,896,20);
+  solid(2048,640,256,80,1);
   solid(336,608,48,32,1);solid(384,576,32,64,1);
-  [[1184,600,144],[1456,560,160],[1712,580,64],[1824,616,80],[1984,624,112],[1856,568,128]].forEach(([x,y,w])=>solid(x,y,w,16,1));
-  solid(2000,520,304,40,1);solid(2288,560,16,80);
+  [[1184,600,144],[1400,560,160],[1640,580,64],[1768,612,72],[1896,600,72],[1984,568,48]].forEach(([x,y,w])=>solid(x,y,w,16,1));
+  solid(2064,520,240,40,1);solid(2288,560,16,80);
   const bw=this.add.rectangle(2176,600,32,80,0x8a5a6a).setStrokeStyle(2,0xd0a0b0).setDepth(2);g.add(bw);bw.hp=3;
   const item=this.add.ellipse(2256,624,14,10,0xffffff).setDepth(2);this.physics.add.existing(item,true);
   haz(2304,600,576,120);
