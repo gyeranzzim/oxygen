@@ -260,8 +260,8 @@ class Trachea extends Phaser.Scene{constructor(){super('Trachea')}
    this.time.addEvent({delay:1800,startAt:(i*370)%1800,loop:true,callback:()=>this.drops.create(x,y+6,'drop')})});
   this.physics.add.overlap(this.hb,this.drops,()=>this.die());this.physics.add.overlap(this.hb,hz,()=>this.die());
   this.shots=this.physics.add.group({allowGravity:false});this.slimes=this.physics.add.group({allowGravity:false,immovable:true});
-  const mk=(x,y,lo,hi,land)=>{const sl=this.slimes.create(x,land?y:y-7,'slime');Object.assign(sl,{lo,hi,d:Math.random()<.5?1:-1,on:!land,ly:(land||y)-7});if(land)sl.setFlipY(true)};
-  mk(560,640,420,740);mk(640,488,420,740,640);mk(1520,488,1462,1610,560);
+  const mk=(x,y,land)=>{const sl=this.slimes.create(x,land?y:y-7,'slime');Object.assign(sl,{on:!land,ly:(land||y)-7});if(land)sl.setFlipY(true)};
+  mk(560,640);mk(640,488,640);mk(1520,488,560);
   this.physics.add.overlap(this.hb,this.slimes,()=>this.die());
   this.physics.add.overlap(this.shots,this.slimes,(a,b)=>{a.destroy();b.destroy()});
   this.physics.add.overlap(this.shots,bw,(a,b)=>{const s=a===bw?b:a;s.destroy();if(!bw.active)return;bw.hp--;bw.setFillStyle(0xffffff);this.time.delayedCall(80,()=>bw.active&&bw.setFillStyle(0x8a5a6a));if(bw.hp<=0)bw.destroy()});
@@ -282,12 +282,7 @@ class Trachea extends Phaser.Scene{constructor(){super('Trachea')}
  }
  update(time,delta){const p=this.p,ui=this.ui,t=ui.st,k=this.k,dt=Math.min(delta,50)/1000;
   this.children.list.forEach(o=>{if(o.type==='TileSprite'&&o.texture.key==='cil')o.tilePositionX+=1});
-  this.slimes.children.iterate(sl=>{if(!sl)return;const dx=p.x-sl.x;
-   if(!sl.on){if(!sl.fall&&Math.abs(dx)<70&&p.y>sl.y){sl.fall=1;sl.setFlipY(false);this.tweens.add({targets:sl,y:sl.ly,duration:450,ease:'Quad.easeIn',onComplete:()=>sl.on=true})}return}
-   sl.ch=!this.dead&&Math.abs(dx)<130&&p.y<sl.y+20&&p.y>sl.y-110;
-   if(sl.ch){if(Math.abs(dx)>2)sl.d=Math.sign(dx);sl.x=Phaser.Math.Clamp(sl.x+Math.sign(dx)*Math.min(Math.abs(dx),75*dt),sl.lo,sl.hi)}
-   else{sl.x+=sl.d*25*dt;if(sl.x>=sl.hi){sl.x=sl.hi;sl.d=-1}if(sl.x<=sl.lo){sl.x=sl.lo;sl.d=1}}
-   sl.setFlipX(sl.d<0);if(sl.ch)sl.clearTint();else sl.setTint(0x9ab8d0)});
+  this.slimes.children.iterate(sl=>{if(!sl||sl.on||sl.fall||Math.abs(p.x-sl.x)>=70||p.y<=sl.y)return;sl.fall=1;sl.setFlipY(false);this.tweens.add({targets:sl,y:sl.ly,duration:450,ease:'Quad.easeIn',onComplete:()=>sl.on=true})});
   if(ui.busy||this.dead||this.done){p.setVelocityX(0);return}
   const gr=p.body.blocked.down,b=p.body.bottom,onC=gr&&this.cilR.some(([a,c,y])=>p.x>=a&&p.x<c&&Math.abs(b-y)<4);
   const L=k.left.isDown||t.L,R=k.right.isDown||t.R;
