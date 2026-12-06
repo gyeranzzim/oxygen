@@ -30,7 +30,7 @@ const FORKS=[['대동맥활','오른관상동맥'],['팔머리동맥','왼총경
 ['오른중대뇌동맥','오른앞대뇌동맥'],['중대뇌동맥 본줄기','가쪽렌즈핵선조체동맥'],
 ['중대뇌동맥 상부분지','중대뇌동맥 하부분지']];
 
-const VER='v.0012';
+const VER='v.0013';
 let DBG=false;
 const DEV={'1':'Stage0','2':'T1','3':'T2','4':'T3','5':'Bronchi','6':'Cut21','7':'Vein','8':'Heart','9':'Vessel'}; // 개발용 단축키 (출시 전 삭제)
 function notch(a,b){const p=a.body,t=b.body,e=1;return [[p.x,p.y,p.right,p.bottom-7],[p.x+3,p.bottom-7,p.right-3,p.bottom-3],[p.x+7,p.bottom-3,p.right-7,p.bottom]].some(([x0,y0,x1,y1])=>x0<t.right+e&&x1>t.x-e&&y0<t.bottom+e&&y1>t.y-e)}
@@ -40,7 +40,7 @@ function stepUp(a,b){const p=a.body,t=b.body,d=p.bottom-t.y;if(d>0&&d<=6&&p.velo
 function hazHit(sc){const b=sc.p.body,x=b.center.x-9,y=b.center.y-9;return sc.hzs.some(o=>(o.getChildren?o.getChildren():[o]).some(c=>{const q=c.body;return c.active&&q&&x<q.right&&x+18>q.x&&y<q.bottom&&y+18>q.y}))}
 function notchDbg(sc){if(!sc.ng||!sc.ng.active)sc.ng=sc.add.graphics().setDepth(1e6);const g=sc.ng.clear();if(!DBG)return;const b=sc.p.body,x=b.x,y=b.y,r=b.right,d=b.bottom;
  g.lineStyle(1,0x00ffff).strokePoints([[x,y],[r,y],[r,d-7],[r-3,d-7],[r-3,d-3],[r-7,d-3],[r-7,d],[x+7,d],[x+7,d-3],[x+3,d-3],[x+3,d-7],[x,d-7]].map(([u,v])=>({x:u,y:v})),true);
- g.lineStyle(1,0xff3333).strokeRect(b.center.x-9,b.center.y-9,18,18);if(sc.slopes)sc.slopes.forEach(([a,c,e,f])=>g.lineStyle(1,0xffff00).lineBetween(a,c,e,f))}
+ g.lineStyle(1,0xff3333).strokeRect(b.center.x-9,b.center.y-9,18,18);if(sc.slopes)sc.slopes.forEach(s=>{const q=[];for(let x=s.a;x<=s.b;x+=2)q.push({x,y:s.f(x)});g.lineStyle(1,0xffff00).strokePoints(q)})}
 const Save={key:'o2save',
  load(){try{return JSON.parse(localStorage.getItem(this.key))}catch(e){return null}},
  set(d){try{localStorage.setItem(this.key,JSON.stringify(d))}catch(e){}},
@@ -254,7 +254,10 @@ class TStage extends Phaser.Scene{
   this.drops=this.physics.add.group();this.physics.add.collider(this.drops,st,d=>d.destroy());this.physics.add.collider(this.drops,hz,d=>d.destroy());
   M.d.forEach(([x,y],i)=>{this.add.ellipse(x,y+4,22,12,0xe0c040).setDepth(3);this.time.addEvent({delay:1800,startAt:(i*600)%1800,loop:true,callback:()=>this.drops.create(x,y+12,'drop')})});
   const p=this.p=this.physics.add.sprite(sx,sy,'o2').setVisible(false);
-  p.body.setSize(26,26).setOffset(-1,-1);this.physics.add.collider(p,st);this.slopes=M.s;p.body.debugShowBody=false;
+  p.body.setSize(26,26).setOffset(-1,-1);const E=14,fl=(x,y)=>M.r.some(([rx,ry,rw])=>Math.abs(ry-y)<=1&&rx<=x&&x<=rx+rw);
+  this.slopes=M.s.map(([ax,ay,bx,by])=>{const[x0,y0,x1,y1]=ax<bx?[ax,ay,bx,by]:[bx,by,ax,ay],m=(y1-y0)/(x1-x0),l=fl(x0-2,y0),r=fl(x1+2,y1),q=Math.min(10,(x1-x0)/2);
+   return{a:x0-(l?E:0),b:x1+(r?E:0),f:x=>{let y=y0+m*(x-x0);if(l&&x<x0+q)y=x<x0-q?y0:y0+m*(x-x0+q)**2/(4*q);if(r&&x>x1-q)y=x>x1+q?y1:y1-m*(x1+q-x)**2/(4*q);return y}}});
+  this.physics.add.collider(p,st,null,(a,z)=>{const b=a.body,y=this.gnd(b),q=z.body;if(y===null)return true;if(q.y>=y-8)return false;if(q.bottom>b.center.y)return true;const dx=Math.max(q.x-b.center.x,0,b.center.x-q.right),dy=b.center.y-q.bottom;return dx*dx+dy*dy<169});p.body.debugShowBody=false;
   this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(notchDbg(this),edgeSlide(this),this.hzs&&!this.dead&&hazHit(this)&&this.die(),1)&&this.pv.setPosition(this.p.x,this.p.y+1));
   this.ov=null;cam.startFollow(p,true,.12,.12);this.hzs=[this.drops,hz];
   this.cils=[];const cg=this.physics.add.group({allowGravity:false,immovable:true});
@@ -274,14 +277,15 @@ class TStage extends Phaser.Scene{
   this.onCil=false;this.cils.forEach(c=>{const pb=p.body,ride=Math.abs(pb.center.x-c.px)<=24&&pb.bottom>=c.py-3&&pb.bottom<=c.py+12&&pb.velocity.y>=-1;if(ride)this.onCil=true;const tx=c.ax+(c.bx-c.ax)*ph,ty=c.ay+(c.by-c.ay)*ph,dx=tx-c.px,dy=ty-c.py;c.px=tx;c.py=ty;
    c.z.body.reset(tx,ty+16);if(ride&&!this.dead){p.x+=dx;p.y+=dy}
    const L=Math.hypot(tx-c.gx,ty-c.gy)*.6,cx=c.gx+c.nx*L,cy=c.gy+c.ny*L,pts=[];for(let i=0;i<=15;i++){const q=i/15,u=1-q;pts.push({x:u*u*tx+2*u*q*cx+q*q*c.gx,y:u*u*ty+2*u*q*cy+q*q*c.gy})}c.rp.setPoints(pts)});
+  {const b=p.body;this.onSlope=false;if(!this.jc){const y=this.gnd(b);if(y!==null&&b.bottom-y>=-(this.wasS?8:1)&&b.velocity.y>=0){b.y=y-b.height;b.velocity.y=0;this.onSlope=true}}this.wasS=this.onSlope}
   if(ui.busy||this.dead||this.done){p.setVelocityX(0);return}
-  {const b=p.body,fx=b.center.x;this.onSlope=false;if(!this.jc&&!this.dead)for(const [x0,y0,x1,y1] of this.slopes){if(fx<x0||fx>x1)continue;const ly=y0+(fx-x0)*(y1-y0)/(x1-x0),d=b.bottom-ly;if(d>=-(this.wasS?8:1)&&d<=12&&b.velocity.y>=0){b.y=ly-b.height;b.velocity.y=0;this.onSlope=true}}this.wasS=this.onSlope}
   const gr=p.body.blocked.down||p.body.touching.down||this.onCil||this.onSlope,L=k.left.isDown||t.L,R=k.right.isDown||t.R;
   p.setVelocityX(L?-140:R?140:0);if(L)this.dir=-1;if(R)this.dir=1;
   {const jh=k.up.isDown||this.k2.Z.isDown||t.J;if(jh&&gr){p.setVelocityY(-294);this.jc=true}if(!jh&&this.jc&&p.body.velocity.y<0){p.setVelocityY(p.body.velocity.y*.4);this.jc=false}if(p.body.velocity.y>=0)this.jc=false}
   if((this.k2.X.isDown||t.A)&&time>this.cd){this.cd=time+300;const s=this.shots.create(p.x+this.dir*10,p.y,'shot');s.setVelocityX(this.dir*320);this.time.delayedCall(500,()=>s.destroy())}
   if(p.y>this.MH+20)this.die();
  }
+ gnd(b){const cx=b.center.x;for(const s of this.slopes)if(cx>=s.a&&cx<=s.b){const y=s.f(cx);if(b.bottom<=y+12)return y}return null}
  die(){if(this.dead)return;this.dead=true;this.ui.death('사망',()=>this.scene.restart(),900)}
 }
 class T1 extends TStage{constructor(){super('T1')}}
