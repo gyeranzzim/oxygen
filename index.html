@@ -30,10 +30,12 @@ const FORKS=[['대동맥활','오른관상동맥'],['팔머리동맥','왼총경
 ['오른중대뇌동맥','오른앞대뇌동맥'],['중대뇌동맥 본줄기','가쪽렌즈핵선조체동맥'],
 ['중대뇌동맥 상부분지','중대뇌동맥 하부분지']];
 
-const VER='v.0002';
+const VER='v.0003';
 let DBG=false;
 const DEV={'1':'Stage0','2':'T1','3':'T2','4':'T3','5':'Bronchi','6':'Cut21','7':'Vein','8':'Heart','9':'Vessel'}; // 개발용 단축키 (출시 전 삭제)
 function notch(a,b){const p=a.body,t=b.body,e=1;return [[p.x,p.y,p.right,p.bottom-7],[p.x+3,p.bottom-7,p.right-3,p.bottom-3],[p.x+7,p.bottom-3,p.right-7,p.bottom]].some(([x0,y0,x1,y1])=>x0<t.right+e&&x1>t.x-e&&y0<t.bottom+e&&y1>t.y-e)}
+function edgeSlide(sc){const b=sc.p.body;if(!b.allowGravity||!b.blocked.down||sc.dead)return;const bs=sc.physics.overlapRect(b.x,b.bottom,b.width,2,false,true);if(!bs.length)return;
+ let lo=1e9,hi=-1e9;bs.forEach(q=>{lo=Math.min(lo,q.x);hi=Math.max(hi,q.right)});if(Math.min(hi,b.right)-Math.max(lo,b.x)<=7)sc.p.x+=((lo+hi)/2<b.center.x?1:-1)*2}
 function hazHit(sc){const b=sc.p.body,x=b.center.x-9,y=b.center.y-9;return sc.hzs.some(o=>(o.getChildren?o.getChildren():[o]).some(c=>{const q=c.body;return c.active&&q&&x<q.right&&x+18>q.x&&y<q.bottom&&y+18>q.y}))}
 function notchDbg(sc){if(!sc.ng||!sc.ng.active)sc.ng=sc.add.graphics().setDepth(1e6);const g=sc.ng.clear();if(!DBG)return;const b=sc.p.body,x=b.x,y=b.y,r=b.right,d=b.bottom;
  g.lineStyle(1,0x00ffff).strokePoints([[x,y],[r,y],[r,d-7],[r-3,d-7],[r-3,d-3],[r-7,d-3],[r-7,d],[x+7,d],[x+7,d-3],[x+3,d-3],[x+3,d-7],[x,d-7]].map(([u,v])=>({x:u,y:v})),true);
@@ -184,7 +186,7 @@ class Stage0 extends Phaser.Scene{constructor(){super('Stage0')}
  create(){const ui=this.ui=this.scene.get('UI');ui.reset();
   const sv=Save.load();this.cp=(sv&&sv.stage==='Stage0'&&sv.cp)||40;Save.set({stage:'Stage0',cp:this.cp}); // 진입 시 자동 저장
   const WW=1700,cam=this.cameras.main;cam.setBackgroundColor('#13263a').setZoom(2).setBounds(0,0,WW,270);
-  this.physics.world.gravity.y=900;this.physics.world.forceX=true;this.physics.world.setBounds(0,0,WW,470);
+  this.physics.world.gravity.y=900;this.physics.world.setBounds(0,0,WW,470);
   // 배경 (임시)
   for(let i=0;i<40;i++)this.add.circle(Math.random()*WW*.6,Math.random()*270,Phaser.Math.Between(6,26),0x9fe3ff,.06).setScrollFactor(.5);
   this.add.rectangle(WW/2,8,WW,16,0x2b4a63);
@@ -194,8 +196,8 @@ class Stage0 extends Phaser.Scene{constructor(){super('Stage0')}
   const g=this.physics.add.staticGroup(),seg=(a,b,y)=>{for(let x=a;x<b;x+=16)for(let yy=y;yy<270;yy+=16)g.create(x+8,yy+8,yy===y?'tileT':'tile')};
   seg(0,420,G);seg(480,600,G);seg(600,640,G-16);seg(640,680,G-32);seg(680,800,G-48);seg(800,1300,G);seg(1360,WW,G);
   const p=this.p=this.physics.add.sprite(this.cp,G-40,'o2').setVisible(false).setCollideWorldBounds(true);
-  p.body.setSize(26,26).setOffset(-1,-1);this.physics.add.collider(p,g,null,notch);p.body.debugShowBody=false;
-  this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(notchDbg(this),this.hzs&&!this.dead&&hazHit(this)&&this.die(),1)&&this.pv.setPosition(this.p.x,this.p.y-(this.p.body.allowGravity?4:0)+Math.sin(this.time.now/250)*1.5).setFlipX(this.dir<0)); // 떠다니는 표시용
+  p.body.setSize(26,26).setOffset(-1,-1);this.physics.add.collider(p,g);p.body.debugShowBody=false;
+  this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(notchDbg(this),edgeSlide(this),this.hzs&&!this.dead&&hazHit(this)&&this.die(),1)&&this.pv.setPosition(this.p.x,this.p.y-(this.p.body.allowGravity?4:0)+Math.sin(this.time.now/250)*1.5).setFlipX(this.dir<0)); // 떠다니는 표시용
   cam.startFollow(p,true,.12,.12);
   const f=this.physics.add.staticImage(860,G-12,'flag');
   this.physics.add.overlap(p,f,()=>{if(this.cp!==860){this.cp=860;Save.set({stage:'Stage0',cp:860});ui.toast('체크포인트 저장')}});
@@ -237,7 +239,7 @@ class TStage extends Phaser.Scene{
  create(){const C=TMAPS[this.scene.key],M=MAPS[C.m],ui=this.ui=this.scene.get('UI');ui.reset();Save.set({stage:this.scene.key});
   const cam=this.cameras.main,MW=M.w,MH=M.h,g=M.g,R=g.length,CC=g[0].length,is=(r,c)=>r<0||c<0||r>=R||c>=CC||g[r][c]==='#';this.MH=MH;
   cam.setBackgroundColor('#2a0f22').setZoom(2).setBounds(0,0,MW,MH);
-  this.physics.world.gravity.y=900;this.physics.world.forceX=true;this.physics.world.setBounds(0,0,MW,MH+300);
+  this.physics.world.gravity.y=900;this.physics.world.setBounds(0,0,MW,MH+300);
   const sc=270/272,bw=1024*sc,k=Math.max(0,(bw-480)/(MW-480));this.add.image(240*(1-k),135,'bgT').setOrigin(0).setScale(sc).setScrollFactor(k,0).setDepth(-10);
   this.add.image(0,0,C.m).setOrigin(0);
   const st=this.physics.add.staticGroup();
@@ -251,8 +253,8 @@ class TStage extends Phaser.Scene{
   this.drops=this.physics.add.group();this.physics.add.collider(this.drops,st,d=>d.destroy());this.physics.add.collider(this.drops,hz,d=>d.destroy());
   M.d.forEach(([x,y],i)=>{this.add.ellipse(x,y+4,22,12,0xe0c040).setDepth(3);this.time.addEvent({delay:1800,startAt:(i*600)%1800,loop:true,callback:()=>this.drops.create(x,y+12,'drop')})});
   const p=this.p=this.physics.add.sprite(sx,sy,'o2').setVisible(false);
-  p.body.setSize(26,26).setOffset(-1,-1);this.physics.add.collider(p,st,null,notch);p.body.debugShowBody=false;
-  this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(notchDbg(this),this.hzs&&!this.dead&&hazHit(this)&&this.die(),1)&&this.pv.setPosition(this.p.x,this.p.y-4+Math.sin(this.time.now/250)*1.5).setFlipX(this.dir<0));
+  p.body.setSize(26,26).setOffset(-1,-1);this.physics.add.collider(p,st);p.body.debugShowBody=false;
+  this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(notchDbg(this),edgeSlide(this),this.hzs&&!this.dead&&hazHit(this)&&this.die(),1)&&this.pv.setPosition(this.p.x,this.p.y-4+Math.sin(this.time.now/250)*1.5).setFlipX(this.dir<0));
   cam.startFollow(p,true,.12,.12);this.hzs=[this.drops,hz];
   this.shots=this.physics.add.group({allowGravity:false});
   const door=this.add.rectangle(dx,dy,26,40,0xffd1ec).setStrokeStyle(2,0xffffff).setDepth(4);this.physics.add.existing(door,true);
@@ -290,7 +292,7 @@ class Bronchi extends Phaser.Scene{constructor(){super('Bronchi')}
   const g=this.physics.add.staticGroup();
   m.forEach((r,y)=>r.forEach((v,x)=>{if(v)for(let i=0;i<S;i+=16)for(let j=0;j<S;j+=16)g.create(x*S+i+8,y*S+j+8,'tile').setTint(0xe8a0b8)}));
   const p=this.p=this.physics.add.sprite(S*1.5,S*1.5,'o2').setVisible(false).setCollideWorldBounds(true);
-  p.body.allowGravity=false;p.body.setSize(26,26).setOffset(-1,-1);this.physics.add.collider(p,g,null,notch);p.body.debugShowBody=false;this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(notchDbg(this),this.hzs&&!this.dead&&hazHit(this)&&this.die(),1)&&this.pv.setPosition(this.p.x,this.p.y-(this.p.body.allowGravity?4:0)+Math.sin(this.time.now/250)*1.5).setFlipX(this.dir<0));
+  p.body.allowGravity=false;p.body.setSize(26,26).setOffset(-1,-1);this.physics.add.collider(p,g);p.body.debugShowBody=false;this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(notchDbg(this),edgeSlide(this),this.hzs&&!this.dead&&hazHit(this)&&this.die(),1)&&this.pv.setPosition(this.p.x,this.p.y-(this.p.body.allowGravity?4:0)+Math.sin(this.time.now/250)*1.5).setFlipX(this.dir<0));
   cam.startFollow(p,true,.12,.12);
   const ex=this.add.rectangle((CW-1)*S+S/2,(CH-2)*S+S/2,S,S,0xffd1ec,.6);this.physics.add.existing(ex,true);
   this.physics.add.overlap(p,ex,()=>{if(this.done)return;this.done=true;ui.setHint('');cam.fadeOut(500);cam.once('camerafadeoutcomplete',()=>this.scene.start('Cut21'))});
@@ -317,11 +319,11 @@ class Cut21 extends Phaser.Scene{constructor(){super('Cut21')}
 class Heart extends Phaser.Scene{constructor(){super('Heart')}
  create(){const ui=this.ui=this.scene.get('UI');ui.reset();Save.set({stage:'Heart'}); // 진입 시 자동 저장
   const WW=2400,cam=this.cameras.main;cam.setBackgroundColor('#3a0f1a').setZoom(2).setBounds(0,0,WW,270);
-  this.physics.world.gravity.y=900;this.physics.world.forceX=true;this.physics.world.setBounds(0,0,WW,470);
+  this.physics.world.gravity.y=900;this.physics.world.setBounds(0,0,WW,470);
   const g=this.physics.add.staticGroup();
   for(let x=0;x<WW;x+=16)for(let yy=G;yy<270;yy+=16)g.create(x+8,yy+8,yy===G?'tileT':'tile').setTint(0xff9aa8);
   const p=this.p=this.physics.add.sprite(40,G-40,'o2').setVisible(false).setCollideWorldBounds(true);
-  p.body.setSize(26,26).setOffset(-1,-1);this.physics.add.collider(p,g,null,notch);p.body.debugShowBody=false;this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(notchDbg(this),this.hzs&&!this.dead&&hazHit(this)&&this.die(),1)&&this.pv.setPosition(this.p.x,this.p.y-(this.p.body.allowGravity?4:0)+Math.sin(this.time.now/250)*1.5).setFlipX(this.dir<0));
+  p.body.setSize(26,26).setOffset(-1,-1);this.physics.add.collider(p,g);p.body.debugShowBody=false;this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(notchDbg(this),edgeSlide(this),this.hzs&&!this.dead&&hazHit(this)&&this.die(),1)&&this.pv.setPosition(this.p.x,this.p.y-(this.p.body.allowGravity?4:0)+Math.sin(this.time.now/250)*1.5).setFlipX(this.dir<0));
   cam.startFollow(p,true,.12,.12);
   // 3-3 (대동맥·동맥 혈관 스테이지)로 가는 문
   const door=this.add.rectangle(WW-60,G-20,26,40,0xffd1ec).setStrokeStyle(2,0xffffff);this.physics.add.existing(door,true);
