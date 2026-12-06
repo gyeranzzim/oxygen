@@ -30,12 +30,13 @@ const FORKS=[['대동맥활','오른관상동맥'],['팔머리동맥','왼총경
 ['오른중대뇌동맥','오른앞대뇌동맥'],['중대뇌동맥 본줄기','가쪽렌즈핵선조체동맥'],
 ['중대뇌동맥 상부분지','중대뇌동맥 하부분지']];
 
-const VER='v.0008';
+const VER='v.0009';
 let DBG=false;
 const DEV={'1':'Stage0','2':'T1','3':'T2','4':'T3','5':'Bronchi','6':'Cut21','7':'Vein','8':'Heart','9':'Vessel'}; // 개발용 단축키 (출시 전 삭제)
 function notch(a,b){const p=a.body,t=b.body,e=1;return [[p.x,p.y,p.right,p.bottom-7],[p.x+3,p.bottom-7,p.right-3,p.bottom-3],[p.x+7,p.bottom-3,p.right-7,p.bottom]].some(([x0,y0,x1,y1])=>x0<t.right+e&&x1>t.x-e&&y0<t.bottom+e&&y1>t.y-e)}
 function edgeSlide(sc){const b=sc.p.body;if(!b.allowGravity||!b.blocked.down||sc.dead)return;const bs=sc.physics.overlapRect(b.x,b.bottom,b.width,2,false,true);if(!bs.length)return;
  let lo=1e9,hi=-1e9;bs.forEach(q=>{lo=Math.min(lo,q.x);hi=Math.max(hi,q.right)});if(Math.min(hi,b.right)-Math.max(lo,b.x)<=7)sc.p.x+=((lo+hi)/2<b.center.x?1:-1)*2}
+function stepUp(a,b){const p=a.body,t=b.body,d=p.bottom-t.y;if(d>0&&d<=6&&p.velocity.y>=0&&t.y>p.center.y){a.y-=d;p.y-=d;p.velocity.y=0;return false}return true}
 function hazHit(sc){const b=sc.p.body,x=b.center.x-9,y=b.center.y-9;return sc.hzs.some(o=>(o.getChildren?o.getChildren():[o]).some(c=>{const q=c.body;return c.active&&q&&x<q.right&&x+18>q.x&&y<q.bottom&&y+18>q.y}))}
 function notchDbg(sc){if(!sc.ng||!sc.ng.active)sc.ng=sc.add.graphics().setDepth(1e6);const g=sc.ng.clear();if(!DBG)return;const b=sc.p.body,x=b.x,y=b.y,r=b.right,d=b.bottom;
  g.lineStyle(1,0x00ffff).strokePoints([[x,y],[r,y],[r,d-7],[r-3,d-7],[r-3,d-3],[r-7,d-3],[r-7,d],[x+7,d],[x+7,d-3],[x+3,d-3],[x+3,d-7],[x,d-7]].map(([u,v])=>({x:u,y:v})),true);
@@ -244,7 +245,7 @@ class TStage extends Phaser.Scene{
   const sc=180/272,bw=1024*sc,k=Math.max(0,(bw-320)/(MW-320));this.add.image(320*(1-k),180,'bgT').setOrigin(0).setScale(sc).setScrollFactor(k,0).setDepth(-10);
   this.add.image(0,0,C.m).setOrigin(0);
   const st=this.physics.add.staticGroup();
-  M.r.forEach(([x,y,w,h])=>st.add(this.add.zone(x+w/2,y+h/2,w,h)));M.p.forEach(([x,y,w,h])=>st.add(this.add.zone(x+w/2,y+h/2,w,h)));
+  M.r.forEach(([x,y,w,h])=>st.add(this.add.zone(x+w/2,y+h/2,w,h)));this.st=st;M.p.forEach(([x,y,w,h])=>st.add(this.add.zone(x+w/2,y+h/2,w,h)));
   let sx=40,sy=100,dx=MW-40,dy=100;
   a:for(let c=1;c<CC;c++)for(let r=1;r<R-1;r++)if(g[r][c]===' '&&g[r+1][c]==='#'){sx=c*16+12;sy=(r+1)*16-16;break a}
   b:for(let c=CC-2;c>0;c--)for(let r=1;r<R-1;r++)if(g[r][c]===' '&&g[r+1][c]==='#'){dx=c*16+4;dy=(r+1)*16-20;break b}
@@ -253,7 +254,7 @@ class TStage extends Phaser.Scene{
   this.drops=this.physics.add.group();this.physics.add.collider(this.drops,st,d=>d.destroy());this.physics.add.collider(this.drops,hz,d=>d.destroy());
   M.d.forEach(([x,y],i)=>{this.add.ellipse(x,y+4,22,12,0xe0c040).setDepth(3);this.time.addEvent({delay:1800,startAt:(i*600)%1800,loop:true,callback:()=>this.drops.create(x,y+12,'drop')})});
   const p=this.p=this.physics.add.sprite(sx,sy,'o2').setVisible(false);
-  p.body.setSize(26,26).setOffset(-1,-1);this.physics.add.collider(p,st);p.body.debugShowBody=false;
+  p.body.setSize(26,26).setOffset(-1,-1);this.physics.add.collider(p,st,null,stepUp);p.body.debugShowBody=false;
   this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(notchDbg(this),edgeSlide(this),this.hzs&&!this.dead&&hazHit(this)&&this.die(),1)&&this.pv.setPosition(this.p.x,this.p.y+1));
   this.ov=null;cam.startFollow(p,true,.12,.12);this.hzs=[this.drops,hz];
   this.cils=[];const cg=this.physics.add.group({allowGravity:false,immovable:true});
@@ -274,7 +275,8 @@ class TStage extends Phaser.Scene{
    c.z.body.reset(tx,ty+4);if(ride&&!this.dead){p.x+=dx;p.y+=dy}
    const L=Math.hypot(tx-c.gx,ty-c.gy)*.6,cx=c.gx+c.nx*L,cy=c.gy+c.ny*L,pts=[];for(let i=0;i<=15;i++){const q=i/15,u=1-q;pts.push({x:u*u*tx+2*u*q*cx+q*q*c.gx,y:u*u*ty+2*u*q*cy+q*q*c.gy})}c.rp.setPoints(pts)});
   if(ui.busy||this.dead||this.done){p.setVelocityX(0);return}
-  const gr=p.body.blocked.down||p.body.touching.down,L=k.left.isDown||t.L,R=k.right.isDown||t.R;
+  if(this.wg&&!p.body.blocked.down&&!p.body.touching.down&&p.body.velocity.y>=0&&!this.jc){const b=p.body,f=this.physics.overlapRect(b.x+2,b.bottom,b.width-4,7,false,true);if(f.length){const top=Math.min(...f.map(q=>q.y));p.y+=top-b.bottom;b.y+=top-b.bottom;b.velocity.y=0;b.blocked.down=true}}
+  const gr=p.body.blocked.down||p.body.touching.down,L=k.left.isDown||t.L,R=k.right.isDown||t.R;this.wg=gr;
   p.setVelocityX(L?-140:R?140:0);if(L)this.dir=-1;if(R)this.dir=1;
   {const jh=k.up.isDown||this.k2.Z.isDown||t.J;if(jh&&gr){p.setVelocityY(-294);this.jc=true}if(!jh&&this.jc&&p.body.velocity.y<0){p.setVelocityY(p.body.velocity.y*.4);this.jc=false}if(p.body.velocity.y>=0)this.jc=false}
   if((this.k2.X.isDown||t.A)&&time>this.cd){this.cd=time+300;const s=this.shots.create(p.x+this.dir*10,p.y,'shot');s.setVelocityX(this.dir*320);this.time.delayedCall(500,()=>s.destroy())}
