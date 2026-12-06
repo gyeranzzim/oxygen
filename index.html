@@ -30,9 +30,9 @@ const FORKS=[['대동맥활','오른관상동맥'],['팔머리동맥','왼총경
 ['오른중대뇌동맥','오른앞대뇌동맥'],['중대뇌동맥 본줄기','가쪽렌즈핵선조체동맥'],
 ['중대뇌동맥 상부분지','중대뇌동맥 하부분지']];
 
-const VER='v.0001';
+const VER='v.0002';
 let DBG=false;
-const DEV={'1':'Stage0','2':'Trachea','3':'Bronchi','4':'Cut21','5':'Vein','6':'Heart','7':'Vessel'}; // 개발용 단축키 (출시 전 삭제)
+const DEV={'1':'Stage0','2':'T1','3':'T2','4':'T3','5':'Bronchi','6':'Cut21','7':'Vein','8':'Heart','9':'Vessel'}; // 개발용 단축키 (출시 전 삭제)
 function notch(a,b){const p=a.body,t=b.body,e=1;return [[p.x,p.y,p.right,p.bottom-7],[p.x+3,p.bottom-7,p.right-3,p.bottom-3],[p.x+7,p.bottom-3,p.right-7,p.bottom]].some(([x0,y0,x1,y1])=>x0<t.right+e&&x1>t.x-e&&y0<t.bottom+e&&y1>t.y-e)}
 function hazHit(sc){const b=sc.p.body,x=b.center.x-9,y=b.center.y-9;return sc.hzs.some(o=>(o.getChildren?o.getChildren():[o]).some(c=>{const q=c.body;return c.active&&q&&x<q.right&&x+18>q.x&&y<q.bottom&&y+18>q.y}))}
 function notchDbg(sc){if(!sc.ng||!sc.ng.active)sc.ng=sc.add.graphics().setDepth(1e6);const g=sc.ng.clear();if(!DBG)return;const b=sc.p.body,x=b.x,y=b.y,r=b.right,d=b.bottom;
@@ -97,7 +97,7 @@ class UI extends Phaser.Scene{constructor(){super('UI')}
   this.ready=true}
  // [개발용] 숫자키로 스테이지 바로 이동
  devJump(key){this.reset();if(key==='Stage0')Save.set({stage:'Stage0',cp:40});
-  ['Title','Prologue','Stage0','Trachea','Bronchi','Cut21','Vein','Heart','Vessel'].forEach(k=>{if(k!==key)this.scene.stop(k)});
+  ['Title','Prologue','Stage0','T1','T2','T3','Bronchi','Cut21','Vein','Heart','Vessel'].forEach(k=>{if(k!==key)this.scene.stop(k)});
   if(this.scene.isActive(key))this.scene.get(key).scene.restart();else this.scene.launch(key)}
  update(){this.scene.manager.getScenes(true).forEach(sc=>{const w=sc.physics&&sc.physics.world;if(!w||w.drawDebug===DBG&&(!DBG||w.debugGraphic))return;
   if(!w.debugGraphic)w.createDebugGraphic();w.drawDebug=DBG;w.debugGraphic.clear().setVisible(DBG)})}
@@ -138,6 +138,7 @@ class UI extends Phaser.Scene{constructor(){super('UI')}
 
 // ================= 타이틀 =================
 class Title extends Phaser.Scene{constructor(){super('Title')}
+ preload(){this.load.image('bgT','assets/bg_trachea.png');['t1','t2','t3'].forEach(k=>this.load.image(k,'assets/'+k+'.png'))}
  create(){makeTex(this);if(!this.scene.isActive('UI'))this.scene.launch('UI');else this.scene.get('UI').reset();
   const sv=Save.load();
   this.add.text(W/2,140,'O₂ : 뇌까지',{...F,fontSize:'48px'}).setOrigin(.5);
@@ -146,7 +147,7 @@ class Title extends Phaser.Scene{constructor(){super('Title')}
   const btn=(y,lb,fn)=>this.add.text(W/2,y,lb,{...F,fontSize:'24px',backgroundColor:'#224',padding:{x:24,y:10}})
    .setOrigin(.5).setInteractive().on('pointerdown',()=>{goFull(this);fn()});
   btn(360,'처음부터',()=>{Save.clear();this.scene.start('Prologue')});
-  if(sv&&sv.stage)btn(430,'이어하기',()=>this.scene.start(sv.stage));
+  if(sv&&sv.stage&&this.scene.manager.keys[sv.stage])btn(430,'이어하기',()=>this.scene.start(sv.stage));
  }}
 
 // ================= 프롤로그 컷신 (임시 틀) =================
@@ -226,72 +227,54 @@ class Stage0 extends Phaser.Scene{constructor(){super('Stage0')}
  route(){this.ui.setHint('');this.ui.choose('입에 도착했다. 어디로 들어갈까?',[['기도로 들어간다',()=>this.go()],['피부를 통과한다',()=>this.skin()]])}
  skin(){this.ui.death('사망\n피부를 통과하지 못하고 흩어졌다',()=>{Save.set({stage:'Stage0',cp:40});this.scene.restart()},2000)}
  go(){const cam=this.cameras.main;cam.fadeOut(600);
-  cam.once('camerafadeoutcomplete',()=>this.scene.start('Trachea'))}
+  cam.once('camerafadeoutcomplete',()=>this.scene.start('T1'))}
 }
 
-// ================= Stage 1-1
-class Trachea extends Phaser.Scene{constructor(){super('Trachea')}
- create(){const ui=this.ui=this.scene.get('UI');ui.reset();
-  const sv=Save.load();this.cp=(sv&&sv.stage==='Trachea'&&Array.isArray(sv.cp)&&sv.cp)||[60,600];Save.set({stage:'Trachea',cp:this.cp});
-  const WW=3152,WH=720,T=0xf0b0c0,cam=this.cameras.main;cam.setBackgroundColor('#3a1e2a').setZoom(2).setBounds(0,0,WW,WH);
-  this.physics.world.gravity.y=900;this.physics.world.forceX=true;this.physics.world.setBounds(0,0,WW,WH+200);
-  for(let x=0;x<WW;x+=48)this.add.rectangle(x,WH/2,26,WH,0x5a2e40,.3).setScrollFactor(.7);
-  const g=this.physics.add.staticGroup(),hz=this.physics.add.staticGroup();this.cilR=[];
-  const solid=(x,y,w,h,top)=>{this.add.tileSprite(x+w/2,y+h/2,w,h,'tile').setTint(T);if(top)this.add.tileSprite(x+w/2,y+8,w,16,'tileT').setTint(T);
-   for(let xx=x;xx<x+w;xx+=16)for(let yy=y;yy<y+h;yy+=16)if(xx===x||yy===y||xx+16>=x+w||yy+16>=y+h)g.add(this.add.zone(xx+8,yy+8,16,16))};
-  const cil=(x0,x1,y)=>{this.cilR.push([x0,x1,y]);for(let x=x0;x<x1;x+=128){const w=Math.min(128,x1-x);this.add.tileSprite(x+w/2,y-2,w,4,'cil').setDepth(2)}};
-  const haz=(x,y,w,h)=>{const r=this.add.rectangle(x+w/2,y+h/2,w,h,0xc8d84a).setDepth(3);hz.add(r)};
-  solid(0,0,1536,480);solid(1536,0,WW-1536,272);
-  solid(0,640,768,80,1);solid(832,640,320,80,1);
-  solid(1152,672,896,48);haz(1152,652,896,20);
-  solid(2048,640,256,80,1);
-  solid(336,608,48,32,1);solid(384,576,32,64,1);
-  [[1184,600,144],[1400,560,160],[1640,580,64],[1768,612,64],[1896,600,64],[1984,568,48]].forEach(([x,y,w])=>solid(x,y,w,16,1));
-  solid(2064,520,240,48,1);solid(2288,568,16,80);
-  const bw=this.add.rectangle(2176,600,32,80,0x8a5a6a).setStrokeStyle(2,0xd0a0b0).setDepth(2);g.add(bw);bw.hp=3;
-  const item=this.add.ellipse(2256,624,14,10,0xffffff).setDepth(2);this.physics.add.existing(item,true);
-  haz(2304,600,576,120);
-  [[2336,500,96],[2496,480,64],[2624,500,80],[2752,490,48]].forEach(([x,y,w])=>solid(x,y,w,16,1));
-  solid(2880,520,WW-2880,208,1);
-  haz(484,480,52,72);this.add.ellipse(1020,484,30,14,0xc8d84a).setDepth(3);
-  const p=this.p=this.physics.add.sprite(this.cp[0],this.cp[1],'o2').setVisible(false);
-  p.body.setSize(26,26).setOffset(-1,-1);
-  this.physics.add.collider(p,g,null,notch);p.body.debugShowBody=false;
+// ================= Stage 1-1 ~ 1-3
+const MAPS={"t1":{"w":3008,"h":493,"g":["############################################################################################################################################################################################","#################################################################################################################################################                                          #","#############################################################################################################################################                                              #","##########################################################################################################################################                                                 #","######################################################################################################################################                                                     #","###################################################################################################################################                                                        #","################################################################                                                                                                                           #","################################################################                                                                                                                           #","################################################################                                                                                                                           #","################################################################                                                                                                                           #","################################################################                                                                                                                           #","################################################################                                                                                                                           #","################################################################                                                                                                                           #","################################################################                                                                                                                           #","################################################################                                                                                                                           #","################################################################                   ###############                     #########                                                           #","################################################################                   ##################                  #########                                                           #","################################################################                   #####################               #########                                                           #","################################################################                   #########################                                                                               #","################################################################                   ############################                                                                            #","####                                                                                           ####################                                                                        #","####                                                                                           #######################                                                               #######","####                                                                                           #########################################                                       ####  #######","####                                                                                           #########################################                                       ####  #######","####              #                                                                            #########################################                                #####  ####  #######","####              ##                                                                           #########################################  ###############   ##########  #####  ####  #######","####            ####                                                                           #########################################  ###############   ##########  #####  ####  #######","##################################  ###############                                     ################################################  ###############   ##########  #####  ####  #######","##################################  ################                                    ################################################  ###############   ##########  #####  ####  #######","##################################  ################                                    ################################################  ###############   ##########  #####  ####  #######","##################################  ################                                    ################################################  ###############   ##########  #####  ####  #######"],"p":[[1638,166,52],[1542,181,60],[1806,187,49],[1723,193,46],[2479,243,90],[2343,260,102],[2605,266,99],[1236,340,90],[983,363,106],[1140,379,57],[825,389,106],[1216,411,62],[1319,416,79]],"d":[]},"t2":{"w":1920,"h":435,"g":["########################################################################################################################","#                                                                                                                      #","#                                                                                                                      #","#                                                                                                                      #","#                                                                                                                      #","#                                                                                                                      #","#                                                                                                                      #","#                                                                                                                      #","#                                                                                                                      #","#                                                                                                                      #","#                                                                                                                      #","#                                                                                                                      #","#                                                                                                                      #","#                                                                                                                      #","#                      #####                                                                                      ######","#                  ######                                                                                         ######","#              ##########                                                                                         ######","#          ##############                                                                                         ######","#       #################                                                                                         ######","#########################                   ##                                                                    ######","#########################                   ######       #########                                                ######","#########################                   ###########  #########                                                ######","#########################                   #########    #########                                                ######","#########################                   #########    #########                                                ######","#########################                   #########    #########                                                ######","#########################                   #########    #########                                                ######","#########################                   #########    #########                                                ######","#########################                   #########    #########                                                ######"],"p":[[314,187,40],[176,233,50],[738,264,79]],"d":[[1387,24],[1623,25]]},"t3":{"w":1920,"h":445,"g":["########################################################################################################################","#                                                                                                                      #","#                                                                                                                      #","#                                                                                                                      #","#                                                                                                                      #","#                                                                                                                      #","#                                                                                                                      #","#                        ####                                                                                          #","#                        ####                                                                                          #","#                        ####                                                                                          #","#                        ####                                                                                          #","#                        ####                                                                                          #","#                        ####                                                                                          #","#                        ####                                                                                          #","#                        ####                                                                                          #","#                        ####                                                                                        ###","#                        ####                                                                                        ###","#                        ####                                                                                        ###","#                        ####                                                                                        ###","#                        ####                                                                                        ###","#                        ####                                                                                        ###","#                        ####                                                                                        ###","#                        ####              ########################                                                  ###","################         ##############    ########################                                                  ###","################         ##############    ########################                                                  ###","################         ##############    ########################                                                  ###","################         ##############    ########################                                                  ###","################         ##############    ########################                                                  ###"],"p":[[273,111,54],[1701,117,60],[174,132,65],[1354,164,56],[499,194,65],[1523,196,84],[104,230,48],[1344,231,134],[188,252,67],[466,269,29]],"d":[]}};
+const TMAPS={T1:{m:'t1',title:'Stage 1-1 기관',next:'T2'},T2:{m:'t2',title:'Stage 1-2 기관',next:'T3'},T3:{m:'t3',title:'Stage 1-3 기관',next:'Bronchi'}};
+class TStage extends Phaser.Scene{
+ create(){const C=TMAPS[this.scene.key],M=MAPS[C.m],ui=this.ui=this.scene.get('UI');ui.reset();Save.set({stage:this.scene.key});
+  const cam=this.cameras.main,MW=M.w,MH=M.h,g=M.g,R=g.length,CC=g[0].length,is=(r,c)=>r<0||c<0||r>=R||c>=CC||g[r][c]==='#';this.MH=MH;
+  cam.setBackgroundColor('#2a0f22').setZoom(2).setBounds(0,0,MW,MH);
+  this.physics.world.gravity.y=900;this.physics.world.forceX=true;this.physics.world.setBounds(0,0,MW,MH+300);
+  const sc=270/272,bw=1024*sc,k=Math.max(0,(bw-480)/(MW-480));this.add.image(240*(1-k),135,'bgT').setOrigin(0).setScale(sc).setScrollFactor(k,0).setDepth(-10);
+  this.add.image(0,0,C.m).setOrigin(0);
+  const st=this.physics.add.staticGroup();
+  for(let r=0;r<R;r++)for(let c=0;c<CC;c++)if(g[r][c]==='#'&&(!is(r-1,c)||!is(r+1,c)||!is(r,c-1)||!is(r,c+1)))st.add(this.add.zone(c*16+8,r*16+8,16,16));
+  M.p.forEach(([x,y,w])=>{for(let i=0;i<w;i+=16)st.add(this.add.zone(Math.min(x+i,x+w-16)+8,y+8,16,16))});
+  let sx=40,sy=100,dx=MW-40,dy=100;
+  a:for(let c=1;c<CC;c++)for(let r=1;r<R-1;r++)if(g[r][c]===' '&&g[r+1][c]==='#'){sx=c*16+12;sy=(r+1)*16-16;break a}
+  b:for(let c=CC-2;c>0;c--)for(let r=1;r<R-1;r++)if(g[r][c]===' '&&g[r+1][c]==='#'){dx=c*16+4;dy=(r+1)*16-20;break b}
+  const hz=this.physics.add.staticGroup(),lr=g[R-1];
+  for(let c=0;c<CC;){if(lr[c]===' '){let e=c;while(e<CC&&lr[e]===' ')e++;hz.add(this.add.rectangle(c*16+(e-c)*8,MH-6,(e-c)*16,12,0xe0c040).setDepth(3));c=e}else c++}
+  this.drops=this.physics.add.group();this.physics.add.collider(this.drops,st,d=>d.destroy());this.physics.add.collider(this.drops,hz,d=>d.destroy());
+  M.d.forEach(([x,y],i)=>{this.add.ellipse(x,y+4,22,12,0xe0c040).setDepth(3);this.time.addEvent({delay:1800,startAt:(i*600)%1800,loop:true,callback:()=>this.drops.create(x,y+12,'drop')})});
+  const p=this.p=this.physics.add.sprite(sx,sy,'o2').setVisible(false);
+  p.body.setSize(26,26).setOffset(-1,-1);this.physics.add.collider(p,st,null,notch);p.body.debugShowBody=false;
   this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(notchDbg(this),this.hzs&&!this.dead&&hazHit(this)&&this.die(),1)&&this.pv.setPosition(this.p.x,this.p.y-4+Math.sin(this.time.now/250)*1.5).setFlipX(this.dir<0));
-  cam.startFollow(p,true,.12,.12);
-  this.drops=this.physics.add.group();this.physics.add.collider(this.drops,g,d=>d.destroy());this.physics.add.collider(this.drops,hz,d=>d.destroy());
-  [[1020,488],[2450,274],[2590,274],[2720,274],[2820,274],[2860,274]].forEach(([x,y],i)=>{if(y<300)this.add.ellipse(x,y-2,22,10,0xc8d84a).setDepth(3);
-   this.time.addEvent({delay:1800,startAt:(i*370)%1800,loop:true,callback:()=>this.drops.create(x,y+6,'drop')})});
-  this.hzs=[this.drops,hz];
-  this.shots=this.physics.add.group({allowGravity:false});this.slimes=this.physics.add.group({allowGravity:false,immovable:true});
-  const mk=(x,y,land)=>{const sl=this.slimes.create(x,land?y:y-8,'slime');Object.assign(sl,{on:!land,ly:(land||y)-8});if(land)sl.setFlipY(true)};
-  mk(568,640);mk(648,488,640);mk(1528,488,560);
-  this.hzs.push(this.slimes);
-  this.physics.add.overlap(this.shots,this.slimes,(a,b)=>{a.destroy();b.destroy()});
-  this.physics.add.overlap(this.shots,bw,(a,b)=>{const s=a===bw?b:a;s.destroy();if(!bw.active)return;bw.hp--;bw.setFillStyle(0xffffff);this.time.delayedCall(80,()=>bw.active&&bw.setFillStyle(0x8a5a6a));if(bw.hp<=0)bw.destroy()});
-  this.physics.add.overlap(p,item,()=>{if(!item.active)return;item.destroy();ui.toast('무언가를 얻었다')});
-  const flag=(x,y)=>{const f=this.physics.add.staticImage(x,y-12,'flag');this.physics.add.overlap(p,f,()=>{if(this.cp[0]!==x){this.cp=[x,y-30];Save.set({stage:'Trachea',cp:this.cp});ui.toast('체크포인트 저장')}})};
-  flag(1100,640);flag(2240,520);
-  const door=this.add.rectangle(WW-40,500,26,40,0xffd1ec).setStrokeStyle(2,0xffffff);this.physics.add.existing(door,true);
-  this.physics.add.overlap(p,door,()=>{if(this.done)return;this.done=true;cam.fadeOut(500);cam.once('camerafadeoutcomplete',()=>this.scene.start('Bronchi'))});
+  cam.startFollow(p,true,.12,.12);this.hzs=[this.drops,hz];
+  this.shots=this.physics.add.group({allowGravity:false});
+  const door=this.add.rectangle(dx,dy,26,40,0xffd1ec).setStrokeStyle(2,0xffffff).setDepth(4);this.physics.add.existing(door,true);
+  this.physics.add.overlap(p,door,()=>{if(this.done)return;this.done=true;cam.fadeOut(500);cam.once('camerafadeoutcomplete',()=>this.scene.start(C.next))});
   this.k=this.input.keyboard.createCursorKeys();this.k2=this.input.keyboard.addKeys('Z,X');
   ui.pad([['L',80,H-70,'◀'],['R',190,H-70,'▶'],['A',W-200,H-70,'공격'],['J',W-90,H-70,'점프']]);
-  ui.setStage('Stage 1-1 기관');Object.assign(this,{dir:1,cd:0,dead:false,done:false,wind:false});
+  ui.setStage(C.title);Object.assign(this,{dir:1,cd:0,dead:false,done:false});
  }
- update(time,delta){const p=this.p,ui=this.ui,t=ui.st,k=this.k,dt=Math.min(delta,50)/1000;
-  this.children.list.forEach(o=>{if(o.type==='TileSprite'&&o.texture.key==='cil')o.tilePositionX+=1});
-  this.slimes.children.iterate(sl=>{if(!sl||sl.on||sl.fall||Math.abs(p.x-sl.x)>=70||p.y<=sl.y)return;sl.fall=1;sl.setFlipY(false);this.tweens.add({targets:sl,y:sl.ly,duration:450,ease:'Quad.easeIn',onComplete:()=>sl.on=true})});
+ update(time){const p=this.p,ui=this.ui,t=ui.st,k=this.k;
+  this.drops.children.iterate(d=>{if(d&&d.y>this.MH+40)d.destroy()});
   if(ui.busy||this.dead||this.done){p.setVelocityX(0);return}
-  const gr=p.body.blocked.down,b=p.body.bottom,onC=gr&&this.cilR.some(([a,c,y])=>p.x>=a&&p.x<c&&Math.abs(b-y)<4);
-  const L=k.left.isDown||t.L,R=k.right.isDown||t.R;
-  p.setVelocityX((L?-140:R?140:0)+(onC?-50:0)+(this.wind?-207:0));if(L)this.dir=-1;if(R)this.dir=1;
+  const gr=p.body.blocked.down,L=k.left.isDown||t.L,R=k.right.isDown||t.R;
+  p.setVelocityX(L?-140:R?140:0);if(L)this.dir=-1;if(R)this.dir=1;
   {const jh=k.up.isDown||this.k2.Z.isDown||t.J;if(jh&&gr){p.setVelocityY(-360);this.jc=true}if(!jh&&this.jc&&p.body.velocity.y<0){p.setVelocityY(p.body.velocity.y*.4);this.jc=false}if(p.body.velocity.y>=0)this.jc=false}
-  if((this.k2.X.isDown||t.A)&&time>this.cd){this.cd=time+300;
-   const s=this.shots.create(p.x+this.dir*10,p.y,'shot');s.setVelocityX(this.dir*320);this.time.delayedCall(500,()=>s.destroy())}
-  if(p.y>740)this.die();
+  if((this.k2.X.isDown||t.A)&&time>this.cd){this.cd=time+300;const s=this.shots.create(p.x+this.dir*10,p.y,'shot');s.setVelocityX(this.dir*320);this.time.delayedCall(500,()=>s.destroy())}
+  if(p.y>this.MH+20)this.die();
  }
  die(){if(this.dead)return;this.dead=true;this.ui.death('사망',()=>this.scene.restart(),900)}
 }
+class T1 extends TStage{constructor(){super('T1')}}
+class T2 extends TStage{constructor(){super('T2')}}
+class T3 extends TStage{constructor(){super('T3')}}
 
 // ================= Stage 1-2 : 기관지 미로 (상하좌우 자유 이동) =================
 class Bronchi extends Phaser.Scene{constructor(){super('Bronchi')}
@@ -313,7 +296,7 @@ class Bronchi extends Phaser.Scene{constructor(){super('Bronchi')}
   this.physics.add.overlap(p,ex,()=>{if(this.done)return;this.done=true;ui.setHint('');cam.fadeOut(500);cam.once('camerafadeoutcomplete',()=>this.scene.start('Cut21'))});
   this.k=this.input.keyboard.createCursorKeys();this.done=false;this.dir=1;
   ui.pad([['L',80,H-70,'◀'],['R',190,H-70,'▶'],['U',W-150,H-150,'▲'],['D',W-150,H-60,'▼']]);
-  ui.setStage('Stage 1-2 기관지');
+  ui.setStage('Stage 1-4 기관지');
  }
  update(time){const p=this.p,ui=this.ui,t=ui.st,k=this.k;
   if(ui.busy||this.done){p.setVelocity(0,0);return}
@@ -442,7 +425,7 @@ const fitZoom=()=>{const r=window.devicePixelRatio||1,z=Math.min(innerWidth*r/W,
 const start=()=>{const g=new Phaser.Game({type:Phaser.AUTO,parent:'game',width:W,height:H,pixelArt:true,backgroundColor:'#000',
  scale:{mode:Phaser.Scale.NONE,autoCenter:Phaser.Scale.CENTER_BOTH,zoom:fitZoom()},roundPixels:true,
  physics:{default:'arcade',arcade:{gravity:{y:900}}},input:{activePointers:4},
- scene:[Title,Prologue,Stage0,Trachea,Bronchi,Cut21,Vein,Heart,Vessel,UI]});
+ scene:[Title,Prologue,Stage0,T1,T2,T3,Bronchi,Cut21,Vein,Heart,Vessel,UI]});
  addEventListener('resize',()=>setTimeout(()=>g.scale.setZoom(fitZoom()),50))};
 document.fonts.load('24px Galmuri11').catch(()=>{}).finally(start);
 </script></body></html>
