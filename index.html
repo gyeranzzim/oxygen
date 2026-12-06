@@ -31,7 +31,7 @@ const FORKS=[['대동맥활','오른관상동맥'],['팔머리동맥','왼총경
 ['오른중대뇌동맥','오른앞대뇌동맥'],['중대뇌동맥 본줄기','가쪽렌즈핵선조체동맥'],
 ['중대뇌동맥 상부분지','중대뇌동맥 하부분지']];
 
-const VER='v.0040';
+const VER='v.0041';
 let DBG=false;
 const TUNE={spd:120,jmp:320}; // [개발용] 좌상단 패널에서 조절
 const KI=document.getElementById('ki');
@@ -289,7 +289,9 @@ class TStage extends Phaser.Scene{
   a:for(let c=1;c<CC;c++)for(let r=1;r<R-1;r++)if(g[r][c]===' '&&g[r+1][c]==='#'){sx=c*16+12;sy=(r+1)*16-16;break a}
   b:for(let c=CC-2;c>0;c--)for(let r=1;r<R-1;r++)if(g[r][c]===' '&&g[r+1][c]==='#'){dx=c*16+4;dy=(r+1)*16-20;break b}
   const hz=this.physics.add.staticGroup(),lr=g[R-1];
-  for(let c=0;c<CC;){if(lr[c]===' '){let e=c;while(e<CC&&lr[e]===' ')e++;hz.add(this.add.rectangle(c*16+(e-c)*8,MH-6,(e-c)*16,12,0xe0c040).setDepth(3));c=e}else c++}
+  for(let c=0;c<CC;){if(lr[c]===' '){let e=c;while(e<CC&&lr[e]===' ')e++;const hr=this.add.rectangle(c*16+(e-c)*8,MH-6,(e-c)*16,12,0xe0c040).setDepth(3);
+   if(SLM[C.m]&&(SLM[C.m].r||[]).some(q=>q[0]<e*16&&q[0]+q[2]>c*16))hr.setVisible(false);
+   hz.add(hr);c=e}else c++}
   this.drops=this.physics.add.group();this.physics.add.collider(this.drops,st,d=>d.destroy());this.physics.add.collider(this.drops,hz,d=>d.destroy());
   M.d.forEach(([x,y],i)=>{this.add.ellipse(x,y+4,22,12,0xe0c040).setDepth(3);this.time.addEvent({delay:1800,startAt:(i*600)%1800,loop:true,callback:()=>this.drops.create(x,y+12,'drop')})});
   const p=this.p=this.physics.add.sprite(sx,sy,'o2').setVisible(false);
