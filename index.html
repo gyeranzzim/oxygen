@@ -31,7 +31,7 @@ const FORKS=[['대동맥활','오른관상동맥'],['팔머리동맥','왼총경
 ['오른중대뇌동맥','오른앞대뇌동맥'],['중대뇌동맥 본줄기','가쪽렌즈핵선조체동맥'],
 ['중대뇌동맥 상부분지','중대뇌동맥 하부분지']];
 
-const VER='v.0033';
+const VER='v.0034';
 let DBG=false;
 const TUNE={spd:120,jmp:320}; // [개발용] 좌상단 패널에서 조절
 const KI=document.getElementById('ki');
@@ -288,7 +288,7 @@ class TStage extends Phaser.Scene{
   this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(hbDbg(this),this.hzs&&!this.dead&&hazHit(this)&&this.die(),1)&&this.pv.setPosition(this.p.x,this.p.y));
   this.ov=null;cam.startFollow(p,true,.12,.12);this.hzs=[this.drops,hz];
   this.cils=[];const cg=this.physics.add.group({allowGravity:false,immovable:true}),GR=PGRP[this.scene.key];
-  M.c.forEach(([ax,ay,bx,by],i)=>{const z=this.add.zone(ax,ay+16,32,32);cg.add(z);z.body.setCircle(16);z.body.allowGravity=false;z.body.immovable=true;
+  M.c.forEach(([ax,ay,bx,by],i)=>{const z=this.add.zone(ax,ay+5,48,10);cg.add(z);z.body.allowGravity=false;z.body.immovable=true;
    this.cils.push({ax,ay,bx,by,z,px:ax,py:ay,grp:GR?GR[i]||0:0,plat:this.add.rectangle(ax,ay+5,48,10,0xffb6e1).setStrokeStyle(2,0xffffff).setDepth(1)})});
   this.physics.add.collider(p,cg);
   this.shots=this.physics.add.group({allowGravity:false});
@@ -302,7 +302,7 @@ class TStage extends Phaser.Scene{
   this.drops.children.iterate(d=>{if(d&&d.y>this.MH+40)d.destroy()});
   const ph0=(1-Math.cos(this.time.now/4000*Math.PI*2))/2;
   this.onCil=false;this.cils.forEach(c=>{const ph=c.grp?1-ph0:ph0,pb=p.body,ride=Math.abs(pb.center.x-c.px)<=24&&pb.bottom>=c.py-3&&pb.bottom<=c.py+12&&pb.velocity.y>=-1;if(ride)this.onCil=true;const tx=c.ax+(c.bx-c.ax)*ph,ty=c.ay+(c.by-c.ay)*ph,dx=tx-c.px,dy=ty-c.py;c.px=tx;c.py=ty;
-   c.z.body.reset(tx,ty+16);if(ride&&!this.dead){p.x+=dx;p.y+=dy}
+   c.z.body.reset(tx,ty+5);if(ride&&!this.dead){p.x+=dx;p.y+=dy}
    c.plat.setPosition(tx,ty+5)});
   {const b=p.body;this.onSlope=false;if(!this.jc){const y=this.gnd(b);if(y!==null&&b.bottom-y>=-(this.wasS?8:1)&&b.velocity.y>=0){b.y=y-b.height;b.velocity.y=0;this.onSlope=true}}this.wasS=this.onSlope}
   if(ui.busy||this.dead||this.done){p.setVelocityX(0);return}
