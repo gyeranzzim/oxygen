@@ -31,7 +31,7 @@ const FORKS=[['대동맥활','오른관상동맥'],['팔머리동맥','왼총경
 ['오른중대뇌동맥','오른앞대뇌동맥'],['중대뇌동맥 본줄기','가쪽렌즈핵선조체동맥'],
 ['중대뇌동맥 상부분지','중대뇌동맥 하부분지']];
 
-const VER='v.0036';
+const VER='v.0037';
 let DBG=false;
 const TUNE={spd:120,jmp:320}; // [개발용] 좌상단 패널에서 조절
 const KI=document.getElementById('ki');
@@ -288,9 +288,9 @@ class TStage extends Phaser.Scene{
   this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(hbDbg(this),this.hzs&&!this.dead&&hazHit(this)&&this.die(),1)&&this.pv.setPosition(this.p.x,this.p.y));
   this.ov=null;cam.startFollow(p,true,.12,.12);this.hzs=[this.drops,hz];
   this.cils=[];const cg=this.physics.add.group({allowGravity:false,immovable:true}),GR=PGRP[this.scene.key];
-  M.c.forEach(([ax,ay,bx,by],i)=>{const z=this.add.zone(ax,ay+5,48,10);cg.add(z);z.body.allowGravity=false;z.body.immovable=true;
+  M.c.forEach(([ax,ay,bx,by],i)=>{const z=this.add.zone(ax,ay+5,48,10);cg.add(z);z.body.allowGravity=false;z.body.immovable=true;Object.assign(z.body.checkCollision,{up:true,down:false,left:false,right:false});
    this.cils.push({ax,ay,bx,by,z,px:ax,py:ay,grp:GR?GR[i]||0:0,plat:this.add.rectangle(ax,ay+5,48,10,0xffb6e1).setStrokeStyle(2,0xffffff).setDepth(1)})});
-  this.physics.add.collider(p,cg);
+  this.physics.add.collider(p,cg,null,(a,z)=>a.body.velocity.y>=0&&a.body.prev.y+a.body.height<=z.body.y+2);
   this.shots=this.physics.add.group({allowGravity:false});
   const door=this.add.rectangle(dx,dy,26,40,0xffd1ec).setStrokeStyle(2,0xffffff).setDepth(4);this.physics.add.existing(door,true);
   this.physics.add.overlap(p,door,()=>{if(this.done)return;this.done=true;cam.fadeOut(500);cam.once('camerafadeoutcomplete',()=>this.scene.start(C.next))});
