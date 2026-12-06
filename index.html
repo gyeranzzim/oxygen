@@ -17,7 +17,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges}
 <div id="game"></div><div id="rot">가로로 돌려주세요 ↻</div>
 <script>
 window.onerror=(m,u,l)=>{const d=document.createElement('pre');d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;background:#000c;color:#f55;font:12px monospace;margin:0;padding:6px;white-space:pre-wrap';d.textContent='ERROR: '+m+' (line '+l+')';document.body.appendChild(d)};
-const W=960,H=540,G=230; // G: Stage0 지면 높이(월드 좌표, 화면 2배 확대)
+const W=960,H=810,VW=W/3,VH=H/3,G=230; // G: Stage0 지면 높이(월드 좌표, 화면 2배 확대)
 const F={fontFamily:'Galmuri11, sans-serif',fontSize:'24px',color:'#fff',stroke:'#000',strokeThickness:4}; // 화면 텍스트 기본: 검은 테두리
 const D={...F,strokeThickness:0}; // 대사창 전용: 테두리 없음
 const SYS={...F,fontSize:'24px',stroke:'#000',strokeThickness:5};       // 시스템 메시지: 흰 글씨+검은 테두리
@@ -30,7 +30,7 @@ const FORKS=[['대동맥활','오른관상동맥'],['팔머리동맥','왼총경
 ['오른중대뇌동맥','오른앞대뇌동맥'],['중대뇌동맥 본줄기','가쪽렌즈핵선조체동맥'],
 ['중대뇌동맥 상부분지','중대뇌동맥 하부분지']];
 
-const VER='v.0013';
+const VER='v.0014';
 let DBG=false;
 const DEV={'1':'Stage0','2':'T1','3':'T2','4':'T3','5':'Bronchi','6':'Cut21','7':'Vein','8':'Heart','9':'Vessel'}; // 개발용 단축키 (출시 전 삭제)
 function notch(a,b){const p=a.body,t=b.body,e=1;return [[p.x,p.y,p.right,p.bottom-7],[p.x+3,p.bottom-7,p.right-3,p.bottom-3],[p.x+7,p.bottom-3,p.right-7,p.bottom]].some(([x0,y0,x1,y1])=>x0<t.right+e&&x1>t.x-e&&y0<t.bottom+e&&y1>t.y-e)}
@@ -147,13 +147,13 @@ class Title extends Phaser.Scene{constructor(){super('Title')}
  preload(){this.load.image('o2','assets/o2.png');this.load.image('cilia','assets/cilia.png');this.load.image('bgT','assets/bg_trachea.png');['t1','t2','t3'].forEach(k=>this.load.image(k,'assets/'+k+'.png'))}
  create(){makeTex(this);if(!this.scene.isActive('UI'))this.scene.launch('UI');else this.scene.get('UI').reset();
   const sv=Save.load();
-  this.add.text(W/2,140,'O₂ : 뇌까지',{...F,fontSize:'48px'}).setOrigin(.5);
-  this.add.image(W/2,245,'o2').setScale(4);
+  this.add.text(W/2,H/2-130,'O₂ : 뇌까지',{...F,fontSize:'48px'}).setOrigin(.5);
+  this.add.image(W/2,H/2-25,'o2').setScale(4);
   this.add.text(W-16,H-12,VER,F).setOrigin(1,1);
   const btn=(y,lb,fn)=>this.add.text(W/2,y,lb,{...F,fontSize:'24px',backgroundColor:'#224',padding:{x:24,y:10}})
    .setOrigin(.5).setInteractive().on('pointerup',()=>{goFull(this);fn()});
-  btn(360,'처음부터',()=>{Save.clear();this.scene.start('Prologue')});
-  if(sv&&sv.stage&&this.scene.manager.keys[sv.stage])btn(430,'이어하기',()=>this.scene.start(sv.stage));
+  btn(H/2+90,'처음부터',()=>{Save.clear();this.scene.start('Prologue')});
+  if(sv&&sv.stage&&this.scene.manager.keys[sv.stage])btn(H/2+160,'이어하기',()=>this.scene.start(sv.stage));
  }}
 
 // ================= 프롤로그 컷신 (임시 틀) =================
@@ -179,7 +179,7 @@ class Prologue extends Phaser.Scene{constructor(){super('Prologue')}
    const m=this.add.ellipse(W/2,H/2,140,90,0xbfe8ff).setStrokeStyle(4,0x6aa8c8),ml=this.add.text(W/2,H/2,'산소호흡기',{...D,fontSize:'24px',color:'#2a4a5a'}).setOrigin(.5);
    return this.tweens.add({targets:cam,zoom:6,duration:1600,ease:'Quad.easeIn',onComplete:()=>{
     cam.flash(500,255,255,255);cam.setZoom(1);m.destroy();ml.destroy();
-    this.show({bg:0x13263a,c:'#ffffff',cap:'산소가 되었다!',sub:''});this.cap.setY(120);this.add.image(W/2,H/2-10,'o2').setScale(5);
+    this.show({bg:0x13263a,c:'#ffffff',cap:'산소가 되었다!',sub:''});this.cap.setY(H/2-150);this.add.image(W/2,H/2-10,'o2').setScale(5);
     this.time.delayedCall(700,()=>this.ui.say([{n:'나',t:'…어라? 나, 산소가 됐잖아?!'}],()=>this.step()))}})}
   this.show(s);if(s.shake)this.cameras.main.shake(400,.02);this.wait=true}
  end(){if(this.ended)return;this.ended=true;this.ui.reset();this.scene.start('Stage0')}
@@ -242,7 +242,7 @@ class TStage extends Phaser.Scene{
   const cam=this.cameras.main,MW=M.w,MH=M.h,g=M.g,R=g.length,CC=g[0].length,is=(r,c)=>r<0||c<0||r>=R||c>=CC||g[r][c]==='#';this.MH=MH;
   cam.setBackgroundColor('#2a0f22').setZoom(3).setBounds(0,0,MW,MH);
   this.physics.world.gravity.y=900;this.physics.world.setBounds(0,0,MW,MH+300);
-  const sc=180/272,bw=1024*sc,k=Math.max(0,(bw-320)/(MW-320));this.add.image(320*(1-k),180,'bgT').setOrigin(0).setScale(sc).setScrollFactor(k,0).setDepth(-10);
+  const sc=VH/272,bw=1024*sc,k=Math.max(0,(bw-VW)/(MW-VW));this.add.image((W/2-VW/2)*(1-k),H/2-VH/2,'bgT').setOrigin(0).setScale(sc).setScrollFactor(k,0).setDepth(-10);
   this.add.image(0,0,C.m).setOrigin(0);
   const st=this.physics.add.staticGroup();
   M.r.forEach(([x,y,w,h])=>st.add(this.add.zone(x+w/2,y+h/2,w,h)));this.st=st;M.p.forEach(([x,y,w,h])=>st.add(this.add.zone(x+w/2,y+h/2,w,h)));
@@ -366,7 +366,7 @@ const VCFG={
   ev:[],end:0,endName:'뇌모세혈관',next:'Title',back:'심장'}};
 class Vessel extends Phaser.Scene{constructor(key){super(key||'Vessel')}
  create(){const c=this.c=VCFG[this.scene.key];Save.set({stage:this.scene.key});const ui=this.ui=this.scene.get('UI');ui.reset();
-  const VW=320,VH=180,S12={...F,fontSize:'12px',strokeThickness:2},L12={...LB,fontSize:'12px',strokeThickness:2,padding:{x:3,y:1}};this.VW=VW;this.L12=L12;this.S12=S12;
+  const S12={...F,fontSize:'12px',strokeThickness:2},L12={...LB,fontSize:'12px',strokeThickness:2,padding:{x:3,y:1}};this.VW=VW;this.L12=L12;this.S12=S12;
   this.cameras.main.setBackgroundColor(c.bg).setZoom(3).setBounds(0,0,VW,VH);this.top=20;this.bot=VH-20;this.mid=VH/2;
   this.dots=[];for(let i=0;i<50;i++){const d=this.add.circle(Math.random()*VW,Phaser.Math.Between(this.top,this.bot),Phaser.Math.Between(1,3),0xff8a8a,.25);d.k=.4+Math.random()*.6;this.dots.push(d)}
   this.add.rectangle(VW/2,10,VW,20,0x9b2c3a).setDepth(8);this.add.rectangle(VW/2,VH-10,VW,20,0x9b2c3a).setDepth(8);
