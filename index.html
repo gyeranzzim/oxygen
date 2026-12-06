@@ -10,11 +10,12 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none
 canvas{image-rendering:pixelated;image-rendering:crisp-edges}
 #rot{display:none;position:fixed;inset:0;background:#000;color:#fff;font:22px sans-serif;align-items:center;justify-content:center;z-index:9}
 @media (orientation:portrait){#rot{display:flex}}
+#ki{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;user-select:text;-webkit-user-select:text}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
 </head><body>
-<div id="game"></div><div id="rot">가로로 돌려주세요 ↻</div>
+<div id="game"><input id="ki" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div><div id="rot">가로로 돌려주세요 ↻</div>
 <script>
 window.onerror=(m,u,l)=>{const d=document.createElement('pre');d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;background:#000c;color:#f55;font:12px monospace;margin:0;padding:6px;white-space:pre-wrap';d.textContent='ERROR: '+m+' (line '+l+')';document.body.appendChild(d)};
 const W=960,H=540,Z=2,VW=W/Z,VH=H/Z,G=230; // G: Stage0 지면 높이(월드 좌표, 화면 2배 확대)
@@ -30,8 +31,9 @@ const FORKS=[['대동맥활','오른관상동맥'],['팔머리동맥','왼총경
 ['오른중대뇌동맥','오른앞대뇌동맥'],['중대뇌동맥 본줄기','가쪽렌즈핵선조체동맥'],
 ['중대뇌동맥 상부분지','중대뇌동맥 하부분지']];
 
-const VER='v.0017';
+const VER='v.0018';
 let DBG=false;
+const KI=document.getElementById('ki');
 const DEV={'1':'Stage0','2':'T1','3':'T2','4':'T3','5':'Bronchi','6':'Cut21','7':'Vein','8':'Heart','9':'Vessel'}; // 개발용 단축키 (출시 전 삭제)
 function notch(a,b){const p=a.body,t=b.body,e=1;return [[p.x,p.y,p.right,p.bottom-7],[p.x+3,p.bottom-7,p.right-3,p.bottom-3],[p.x+7,p.bottom-3,p.right-7,p.bottom]].some(([x0,y0,x1,y1])=>x0<t.right+e&&x1>t.x-e&&y0<t.bottom+e&&y1>t.y-e)}
 function edgeSlide(sc){const b=sc.p.body;if(!b.allowGravity||!b.blocked.down||sc.dead)return;const bs=sc.physics.overlapRect(b.x,b.bottom,b.width,2,false,true);if(!bs.length)return;
@@ -82,7 +84,7 @@ class UI extends Phaser.Scene{constructor(){super('UI')}
   this.cough=this.add.image(W-210,H/2,'coughG').setDepth(7).setAlpha(0);
   this.stg=this.add.text(W/2,12,'',F).setOrigin(.5,0).setDepth(10); // 스테이지·위치 표시
   const hz=this.add.zone(W/2,30,380,50).setInteractive();let ht=null;const hc=()=>{if(ht){ht.remove();ht=null}};
-  hz.on('pointerdown',()=>{hc();ht=this.time.delayedCall(2000,()=>{ht=null;if(!this.stg.text)return;DBG=!DBG;this.toast('히트박스 '+(DBG?'ON':'OFF'))})}).on('pointerup',hc).on('pointerout',hc);
+  hz.on('pointerdown',()=>{hc();ht=this.time.delayedCall(2000,()=>{ht=null;if(!this.stg.text)return;const v=!this.kb.visible;this.kb.setVisible(v);if(!v)KI.blur()})}).on('pointerup',hc).on('pointerout',hc);
   this.hint=this.add.text(W/2,64,'',SYS).setOrigin(.5,0).setDepth(10); // 가이드(튜토리얼·특별 설명 때만)
   // 캐릭터 대화창 (플레이어·NPC·나레이션 전용) — 반투명, 디자인은 배경 나오면 조정
   const box=this.add.graphics();box.fillStyle(0x140a28,.6).fillRoundedRect(30,H-180,W-60,160,16);box.lineStyle(2,0xffb6e1,.9).strokeRoundedRect(30,H-180,W-60,160,16);
@@ -92,16 +94,17 @@ class UI extends Phaser.Scene{constructor(){super('UI')}
   this.tx=this.add.text(56,H-148,'',{...D,fontSize:'24px',lineSpacing:6,wordWrap:{width:W-130,useAdvancedWrap:true}});
   const arr=this.add.text(W-70,H-56,'▼',{...D,color:'#ffb6e1'});this.tweens.add({targets:arr,alpha:.2,duration:400,yoyo:true,repeat:-1});
   this.dlg=this.add.container(0,0,[pf,this.pTx,box,this.nm,this.tx,arr]).setDepth(50).setVisible(false);
-  this.input.on('pointerdown',()=>this.adv());this.input.on('pointerup',()=>{if(this.sys.game.device.input.touch)goFull(this)});
-  this.input.keyboard.on('keydown',e=>{if(['Space','Enter','KeyZ'].includes(e.code))this.adv();
-   if(this.ch&&/^[1-9]$/.test(e.key)){const f=this.chFns[+e.key-1];f&&this.pick(f)}
-   else if(!this.ch&&DEV[e.key])this.devJump(DEV[e.key]);
-   const vk=/Volume(Up|Down)$/.exec(e.key);if(vk&&this.sys.game.device.input.touch){e.preventDefault();const L=Object.values(DEV),j=L.findIndex(k=>this.scene.isActive(k))+(vk[1]==='Up'?1:-1);if(L[j])this.devJump(L[j])}
-   if(e.code==='KeyT')DBG=!DBG;
-   if(e.code==='KeyY')this.scene.manager.getScenes(true).forEach(sc=>{if(!sc.p||!sc.cameras)return;const cam=sc.cameras.main;
-    if(!sc.ov){sc.ov=cam.getBounds();cam.stopFollow();cam.removeBounds();const b=sc.ov;cam.setZoom(Math.min(W/b.width,H/b.height));cam.centerOn(b.centerX,b.centerY)}
-    else{const b=sc.ov;sc.ov=null;cam.setBounds(b.x,b.y,b.width,b.height).setZoom(Z).startFollow(sc.p,true,.12,.12)}})});
+  this.kb=this.add.text(10,10,'키보드',LB).setDepth(60).setVisible(false).setInteractive().on('pointerup',()=>{KI.value='';KI.focus()});
+  KI.addEventListener('input',()=>{const v=KI.value;KI.value='';[...v].forEach(ch=>{const l=ch.toLowerCase();this.key(l,{t:'KeyT',y:'KeyY','ㅅ':'KeyT','ㅛ':'KeyY'}[l])})});
+  this.input.on('pointerdown',(p,o)=>o.includes(this.kb)||this.adv());this.input.on('pointerup',()=>{if(this.sys.game.device.input.touch)goFull(this)});
+  this.input.keyboard.on('keydown',e=>{if(e.target===KI)return;if(['Space','Enter','KeyZ'].includes(e.code))this.adv();this.key(e.key,e.code)});
   this.ready=true}
+ key(k,c){if(this.ch&&/^[1-9]$/.test(k)){const f=this.chFns[+k-1];f&&this.pick(f)}
+   else if(!this.ch&&DEV[k])this.devJump(DEV[k]);
+   if(c==='KeyT')DBG=!DBG;
+   if(c==='KeyY')this.scene.manager.getScenes(true).forEach(sc=>{if(!sc.p||!sc.cameras)return;const cam=sc.cameras.main;
+    if(!sc.ov){sc.ov=cam.getBounds();cam.stopFollow();cam.removeBounds();const b=sc.ov;cam.setZoom(Math.min(W/b.width,H/b.height));cam.centerOn(b.centerX,b.centerY)}
+    else{const b=sc.ov;sc.ov=null;cam.setBounds(b.x,b.y,b.width,b.height).setZoom(Z).startFollow(sc.p,true,.12,.12)}})}
  // [개발용] 숫자키로 스테이지 바로 이동
  devJump(key){this.reset();
   ['Title','Prologue','Stage0','T1','T2','T3','Bronchi','Cut21','Vein','Heart','Vessel'].forEach(k=>{if(k!==key)this.scene.stop(k)});
@@ -440,7 +443,7 @@ class Vein extends Vessel{constructor(){super('Vein')}}
 // 정수배 확대: 게임 1픽셀 = 실제 화면 정수 개 픽셀 → 이동 중에도 글자 모양·획 두께 일정
 const fitZoom=()=>{const r=window.devicePixelRatio||1,z=Math.min(innerWidth*r/W,innerHeight*r/H);return (z>=1?Math.floor(z):z)/r};
 const start=()=>{const g=new Phaser.Game({type:Phaser.AUTO,parent:'game',width:W,height:H,pixelArt:true,backgroundColor:'#000',
- scale:{mode:Phaser.Scale.NONE,autoCenter:Phaser.Scale.CENTER_BOTH,zoom:fitZoom()},roundPixels:true,
+ scale:{mode:Phaser.Scale.NONE,fullscreenTarget:'game',autoCenter:Phaser.Scale.CENTER_BOTH,zoom:fitZoom()},roundPixels:true,
  physics:{default:'arcade',arcade:{gravity:{y:900}}},input:{activePointers:4},
  scene:[Title,Prologue,Stage0,T1,T2,T3,Bronchi,Cut21,Vein,Heart,Vessel,UI]});
  addEventListener('resize',()=>setTimeout(()=>g.scale.setZoom(fitZoom()),50))};
