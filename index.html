@@ -31,13 +31,25 @@ const FORKS=[['대동맥활','오른관상동맥'],['팔머리동맥','왼총경
 ['오른중대뇌동맥','오른앞대뇌동맥'],['중대뇌동맥 본줄기','가쪽렌즈핵선조체동맥'],
 ['중대뇌동맥 상부분지','중대뇌동맥 하부분지']];
 
-const VER='v.0031';
+const VER='v.0032';
 let DBG=false;
-const TUNE={spd:140,jmp:360}; // [개발용] 좌상단 패널에서 조절
+const TUNE={spd:120,jmp:320}; // [개발용] 좌상단 패널에서 조절
 const KI=document.getElementById('ki');
 const DEV={'1':'Stage0','2':'T1','3':'T2','4':'T3','5':'Bronchi','6':'Cut21','7':'Vein','8':'Heart','9':'Vessel'}; // 개발용 단축키 (출시 전 삭제)
 function stepUp(a,b){const p=a.body,t=b.body,d=p.bottom-t.y;if(d>0&&d<=6&&p.velocity.y>=0&&t.y>p.center.y){a.y-=d;p.y-=d;p.velocity.y=0;return false}return true}
 function hazHit(sc){const b=sc.p.body,x=b.center.x-5.5,y=b.center.y-5.5;return sc.hzs.some(o=>(o.getChildren?o.getChildren():[o]).some(c=>{const q=c.body;return c.active&&q&&x<q.right&&x+11>q.x&&y<q.bottom&&y+11>q.y}))}
+// 구조물끼리 맞닿아 가려진 면은 충돌에서 제외 (두 히트박스 경계에 걸려 멈추는 문제)
+function freeLen(a0,a1,iv){let f=0,c=a0;iv.map(([s,e])=>[Math.max(s,a0),Math.min(e,a1)]).filter(([s,e])=>e>s).sort((u,v)=>u[0]-v[0])
+ .forEach(([s,e])=>{if(s>c)f+=s-c;c=Math.max(c,e)});return f+Math.max(0,a1-c)}
+function sealFaces(grp,tol=2){const bs=grp.getChildren().map(o=>o.body);
+ bs.forEach(b=>{const up=[],dn=[],lf=[],rt=[];
+  bs.forEach(q=>{if(q===b)return;
+   if(q.y<b.y&&q.bottom>=b.y)up.push([q.x,q.right]);
+   if(q.bottom>b.bottom&&q.y<=b.bottom)dn.push([q.x,q.right]);
+   if(q.x<b.x&&q.right>=b.x)lf.push([q.y,q.bottom]);
+   if(q.right>b.right&&q.x<=b.right)rt.push([q.y,q.bottom])});
+  Object.assign(b.checkCollision,{up:freeLen(b.x,b.right,up)>tol,down:freeLen(b.x,b.right,dn)>tol,
+   left:freeLen(b.y,b.bottom,lf)>tol,right:freeLen(b.y,b.bottom,rt)>tol})})}
 function hbDbg(sc){if(!sc.ng||!sc.ng.active)sc.ng=sc.add.graphics().setDepth(1e6);const g=sc.ng.clear();if(!DBG)return;const b=sc.p.body;
  g.lineStyle(1,0x00ffff).strokeRect(b.x,b.y,b.width,b.height);
  g.lineStyle(1,0xff3333).strokeRect(b.center.x-5.5,b.center.y-5.5,11,11);if(sc.slopes)sc.slopes.forEach(s=>{const q=[];for(let x=s.a;x<=s.b;x+=2)q.push({x,y:s.f(x)});g.lineStyle(1,0xffff00).strokePoints(q)})}
@@ -212,7 +224,7 @@ class Stage0 extends Phaser.Scene{constructor(){super('Stage0')}
    this.tweens.add({targets:b,y:-10,x:x+Phaser.Math.Between(-20,20),duration:4000,onComplete:()=>b.destroy()})}});
   // 지형: 평지 → 낭떠러지 → 계단 → 적 → 낭떠러지 → 문
   const g=this.physics.add.staticGroup(),seg=(a,b,y)=>{for(let x=a;x<b;x+=16)for(let yy=y;yy<270;yy+=16)g.create(x+8,yy+8,yy===y?'tileT':'tile')};
-  seg(0,420,G);seg(480,600,G);seg(600,640,G-16);seg(640,680,G-32);seg(680,800,G-48);seg(800,1300,G);seg(1360,WW,G);
+  seg(0,420,G);seg(480,600,G);seg(600,640,G-16);seg(640,680,G-32);seg(680,800,G-48);seg(800,1300,G);seg(1360,WW,G);sealFaces(g);
   const p=this.p=this.physics.add.sprite(this.cp,G-40,'o2').setVisible(false).setCollideWorldBounds(true);
   p.body.setSize(16,16).setOffset(0,0);this.physics.add.collider(p,g);p.body.debugShowBody=false;
   this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(hbDbg(this),this.hzs&&!this.dead&&hazHit(this)&&this.die(),1)&&this.pv.setPosition(this.p.x,this.p.y)); // 떠다니는 표시용
@@ -260,7 +272,7 @@ class TStage extends Phaser.Scene{
   const sc=VH/272,bw=1024*sc,k=Math.max(0,(bw-VW)/(MW-VW));this.add.image((W/2-VW/2)*(1-k),H/2-VH/2,'bgT').setOrigin(0).setScale(sc).setScrollFactor(k,0).setDepth(-10);
   this.add.image(0,0,C.m).setOrigin(0);
   const st=this.physics.add.staticGroup();
-  M.r.forEach(([x,y,w,h])=>st.add(this.add.zone(x+w/2,y+h/2,w,h)));this.st=st;M.p.forEach(([x,y,w,h])=>st.add(this.add.zone(x+w/2,y+h/2,w,h)));
+  M.r.forEach(([x,y,w,h])=>st.add(this.add.zone(x+w/2,y+h/2,w,h)));this.st=st;M.p.forEach(([x,y,w,h])=>st.add(this.add.zone(x+w/2,y+h/2,w,h)));sealFaces(st);
   let sx=40,sy=100,dx=MW-40,dy=100;
   a:for(let c=1;c<CC;c++)for(let r=1;r<R-1;r++)if(g[r][c]===' '&&g[r+1][c]==='#'){sx=c*16+12;sy=(r+1)*16-16;break a}
   b:for(let c=CC-2;c>0;c--)for(let r=1;r<R-1;r++)if(g[r][c]===' '&&g[r+1][c]==='#'){dx=c*16+4;dy=(r+1)*16-20;break b}
@@ -319,7 +331,7 @@ class Bronchi extends Phaser.Scene{constructor(){super('Bronchi')}
    if(!nb.length){st.pop();continue}const [nx,ny,wx,wy]=rnd.pick(nb);m[wy][wx]=0;m[ny][nx]=0;st.push([nx,ny])}
   m[CH-2][CW-1]=0; // 출구
   const g=this.physics.add.staticGroup();
-  m.forEach((r,y)=>r.forEach((v,x)=>{if(v)for(let i=0;i<S;i+=16)for(let j=0;j<S;j+=16)g.create(x*S+i+8,y*S+j+8,'tile').setTint(0xe8a0b8)}));
+  m.forEach((r,y)=>r.forEach((v,x)=>{if(v)for(let i=0;i<S;i+=16)for(let j=0;j<S;j+=16)g.create(x*S+i+8,y*S+j+8,'tile').setTint(0xe8a0b8)}));sealFaces(g);
   const p=this.p=this.physics.add.sprite(S*1.5,S*1.5,'o2').setVisible(false).setCollideWorldBounds(true);
   p.body.allowGravity=false;p.body.setSize(16,16).setOffset(0,0);this.physics.add.collider(p,g);p.body.debugShowBody=false;this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(hbDbg(this),this.hzs&&!this.dead&&hazHit(this)&&this.die(),1)&&this.pv.setPosition(this.p.x,this.p.y));
   this.ov=null;cam.startFollow(p,true,.12,.12);
@@ -350,7 +362,7 @@ class Heart extends Phaser.Scene{constructor(){super('Heart')}
   const WW=2400,cam=this.cameras.main;cam.setBackgroundColor('#3a0f1a').setZoom(Z).setBounds(0,0,WW,270);
   this.physics.world.gravity.y=900;this.physics.world.setBounds(0,0,WW,470);
   const g=this.physics.add.staticGroup();
-  for(let x=0;x<WW;x+=16)for(let yy=G;yy<270;yy+=16)g.create(x+8,yy+8,yy===G?'tileT':'tile').setTint(0xff9aa8);
+  for(let x=0;x<WW;x+=16)for(let yy=G;yy<270;yy+=16)g.create(x+8,yy+8,yy===G?'tileT':'tile').setTint(0xff9aa8);sealFaces(g);
   const p=this.p=this.physics.add.sprite(40,G-40,'o2').setVisible(false).setCollideWorldBounds(true);
   p.body.setSize(16,16).setOffset(0,0);this.physics.add.collider(p,g);p.body.debugShowBody=false;this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(hbDbg(this),this.hzs&&!this.dead&&hazHit(this)&&this.die(),1)&&this.pv.setPosition(this.p.x,this.p.y));
   this.ov=null;cam.startFollow(p,true,.12,.12);
