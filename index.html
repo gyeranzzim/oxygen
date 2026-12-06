@@ -30,7 +30,7 @@ const FORKS=[['대동맥활','오른관상동맥'],['팔머리동맥','왼총경
 ['오른중대뇌동맥','오른앞대뇌동맥'],['중대뇌동맥 본줄기','가쪽렌즈핵선조체동맥'],
 ['중대뇌동맥 상부분지','중대뇌동맥 하부분지']];
 
-const VER='v.0006';
+const VER='v.0007';
 let DBG=false;
 const DEV={'1':'Stage0','2':'T1','3':'T2','4':'T3','5':'Bronchi','6':'Cut21','7':'Vein','8':'Heart','9':'Vessel'}; // 개발용 단축키 (출시 전 삭제)
 function notch(a,b){const p=a.body,t=b.body,e=1;return [[p.x,p.y,p.right,p.bottom-7],[p.x+3,p.bottom-7,p.right-3,p.bottom-3],[p.x+7,p.bottom-3,p.right-7,p.bottom]].some(([x0,y0,x1,y1])=>x0<t.right+e&&x1>t.x-e&&y0<t.bottom+e&&y1>t.y-e)}
@@ -95,7 +95,10 @@ class UI extends Phaser.Scene{constructor(){super('UI')}
   this.input.keyboard.on('keydown',e=>{if(['Space','Enter','KeyZ'].includes(e.code))this.adv();
    if(this.ch&&/^[1-9]$/.test(e.key)){const f=this.chFns[+e.key-1];f&&this.pick(f)}
    else if(!this.ch&&DEV[e.key])this.devJump(DEV[e.key]);
-   if(e.code==='KeyT')DBG=!DBG});
+   if(e.code==='KeyT')DBG=!DBG;
+   if(e.code==='KeyY')this.scene.manager.getScenes(true).forEach(sc=>{if(!sc.p||!sc.cameras)return;const cam=sc.cameras.main;
+    if(!sc.ov){sc.ov=cam.getBounds();cam.stopFollow();cam.removeBounds();const b=sc.ov;cam.setZoom(Math.min(W/b.width,H/b.height));cam.centerOn(b.centerX,b.centerY)}
+    else{const b=sc.ov;sc.ov=null;cam.setBounds(b.x,b.y,b.width,b.height).setZoom(3).startFollow(sc.p,true,.12,.12)}})});
   this.ready=true}
  // [개발용] 숫자키로 스테이지 바로 이동
  devJump(key){this.reset();
@@ -198,7 +201,7 @@ class Stage0 extends Phaser.Scene{constructor(){super('Stage0')}
   const p=this.p=this.physics.add.sprite(this.cp,G-40,'o2').setVisible(false).setCollideWorldBounds(true);
   p.body.setSize(26,26).setOffset(-1,-1);this.physics.add.collider(p,g);p.body.debugShowBody=false;
   this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(notchDbg(this),edgeSlide(this),this.hzs&&!this.dead&&hazHit(this)&&this.die(),1)&&this.pv.setPosition(this.p.x,this.p.y+(this.p.body.allowGravity?1:0))); // 떠다니는 표시용
-  cam.startFollow(p,true,.12,.12);
+  this.ov=null;cam.startFollow(p,true,.12,.12);
   this.germ=this.physics.add.image(1080,G-10,'germ');this.germ.body.allowGravity=false; // 튜토리얼용: 움직이지 않음
   this.shots=this.physics.add.group({allowGravity:false});
   this.hzs=[this.germ];
@@ -252,7 +255,7 @@ class TStage extends Phaser.Scene{
   const p=this.p=this.physics.add.sprite(sx,sy,'o2').setVisible(false);
   p.body.setSize(26,26).setOffset(-1,-1);this.physics.add.collider(p,st);p.body.debugShowBody=false;
   this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(notchDbg(this),edgeSlide(this),this.hzs&&!this.dead&&hazHit(this)&&this.die(),1)&&this.pv.setPosition(this.p.x,this.p.y+1));
-  cam.startFollow(p,true,.12,.12);this.hzs=[this.drops,hz];
+  this.ov=null;cam.startFollow(p,true,.12,.12);this.hzs=[this.drops,hz];
   this.cils=[];const cg=this.physics.add.group({allowGravity:false,immovable:true});
   M.c.forEach(([ax,ay,bx,by])=>{const z=this.add.zone(ax,ay+4,30,8);cg.add(z);z.body.allowGravity=false;z.body.immovable=true;
    this.cils.push({ax,ay,bx,by,z,px:ax,py:ay,base:(ax+bx)/2,rp:this.add.rope(0,0,'cilia',null,16,false).setDepth(1)})});
@@ -298,7 +301,7 @@ class Bronchi extends Phaser.Scene{constructor(){super('Bronchi')}
   m.forEach((r,y)=>r.forEach((v,x)=>{if(v)for(let i=0;i<S;i+=16)for(let j=0;j<S;j+=16)g.create(x*S+i+8,y*S+j+8,'tile').setTint(0xe8a0b8)}));
   const p=this.p=this.physics.add.sprite(S*1.5,S*1.5,'o2').setVisible(false).setCollideWorldBounds(true);
   p.body.allowGravity=false;p.body.setSize(26,26).setOffset(-1,-1);this.physics.add.collider(p,g);p.body.debugShowBody=false;this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(notchDbg(this),edgeSlide(this),this.hzs&&!this.dead&&hazHit(this)&&this.die(),1)&&this.pv.setPosition(this.p.x,this.p.y+(this.p.body.allowGravity?1:0)));
-  cam.startFollow(p,true,.12,.12);
+  this.ov=null;cam.startFollow(p,true,.12,.12);
   const ex=this.add.rectangle((CW-1)*S+S/2,(CH-2)*S+S/2,S,S,0xffd1ec,.6);this.physics.add.existing(ex,true);
   this.physics.add.overlap(p,ex,()=>{if(this.done)return;this.done=true;ui.setHint('');cam.fadeOut(500);cam.once('camerafadeoutcomplete',()=>this.scene.start('Cut21'))});
   this.k=this.input.keyboard.createCursorKeys();this.done=false;this.dir=1;
@@ -329,7 +332,7 @@ class Heart extends Phaser.Scene{constructor(){super('Heart')}
   for(let x=0;x<WW;x+=16)for(let yy=G;yy<270;yy+=16)g.create(x+8,yy+8,yy===G?'tileT':'tile').setTint(0xff9aa8);
   const p=this.p=this.physics.add.sprite(40,G-40,'o2').setVisible(false).setCollideWorldBounds(true);
   p.body.setSize(26,26).setOffset(-1,-1);this.physics.add.collider(p,g);p.body.debugShowBody=false;this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(notchDbg(this),edgeSlide(this),this.hzs&&!this.dead&&hazHit(this)&&this.die(),1)&&this.pv.setPosition(this.p.x,this.p.y+(this.p.body.allowGravity?1:0)));
-  cam.startFollow(p,true,.12,.12);
+  this.ov=null;cam.startFollow(p,true,.12,.12);
   // 3-3 (대동맥·동맥 혈관 스테이지)로 가는 문
   const door=this.add.rectangle(WW-60,G-20,26,40,0xffd1ec).setStrokeStyle(2,0xffffff);this.physics.add.existing(door,true);
   this.physics.add.overlap(p,door,()=>{if(this.done)return;this.done=true;cam.fadeOut(500);cam.once('camerafadeoutcomplete',()=>this.scene.start('Vessel'))});
