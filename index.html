@@ -30,7 +30,7 @@ const FORKS=[['대동맥활','오른관상동맥'],['팔머리동맥','왼총경
 ['오른중대뇌동맥','오른앞대뇌동맥'],['중대뇌동맥 본줄기','가쪽렌즈핵선조체동맥'],
 ['중대뇌동맥 상부분지','중대뇌동맥 하부분지']];
 
-const VER='v.0003';
+const VER='v.0004';
 let DBG=false;
 const DEV={'1':'Stage0','2':'T1','3':'T2','4':'T3','5':'Bronchi','6':'Cut21','7':'Vein','8':'Heart','9':'Vessel'}; // 개발용 단축키 (출시 전 삭제)
 function notch(a,b){const p=a.body,t=b.body,e=1;return [[p.x,p.y,p.right,p.bottom-7],[p.x+3,p.bottom-7,p.right-3,p.bottom-3],[p.x+7,p.bottom-3,p.right-7,p.bottom]].some(([x0,y0,x1,y1])=>x0<t.right+e&&x1>t.x-e&&y0<t.bottom+e&&y1>t.y-e)}
@@ -46,9 +46,9 @@ const Save={key:'o2save',
  clear(){try{localStorage.removeItem(this.key)}catch(e){}}};
 
 // 임시 도트 텍스처 (나중에 PNG로 교체)
-function makeTex(s){if(s.textures.exists('o2'))return;const g=s.make.graphics({add:false});
+function makeTex(s){if(s.textures.exists('tile'))return;const g=s.make.graphics({add:false});
  const t=(k,w,h,f)=>{g.clear();f(g);g.generateTexture(k,w,h)};
- t('o2',24,24,g=>{g.fillStyle(0x9fe3ff).fillCircle(12,12,11);g.fillStyle(0x4fb3e8).fillCircle(14,14,7);g.fillStyle(0xffffff).fillRect(6,6,4,4)});
+ if(!s.textures.exists('o2'))t('o2',24,24,g=>{g.fillStyle(0x9fe3ff).fillCircle(12,12,11);g.fillStyle(0x4fb3e8).fillCircle(14,14,7);g.fillStyle(0xffffff).fillRect(6,6,4,4)});
  t('tile',16,16,g=>{g.fillStyle(0x6f93a8).fillRect(0,0,16,16);g.fillStyle(0x5d7f93).fillRect(0,12,16,4)});
  t('tileT',16,16,g=>{g.fillStyle(0x6f93a8).fillRect(0,0,16,16);g.fillStyle(0xc9e4f0).fillRect(0,0,16,4)});
  t('germ',24,20,g=>{g.fillStyle(0x6bbf3a).fillEllipse(12,10,22,18);g.fillStyle(0x000000).fillRect(6,6,3,3).fillRect(14,6,3,3)});
@@ -98,7 +98,7 @@ class UI extends Phaser.Scene{constructor(){super('UI')}
    if(e.code==='KeyT')DBG=!DBG});
   this.ready=true}
  // [개발용] 숫자키로 스테이지 바로 이동
- devJump(key){this.reset();if(key==='Stage0')Save.set({stage:'Stage0',cp:40});
+ devJump(key){this.reset();
   ['Title','Prologue','Stage0','T1','T2','T3','Bronchi','Cut21','Vein','Heart','Vessel'].forEach(k=>{if(k!==key)this.scene.stop(k)});
   if(this.scene.isActive(key))this.scene.get(key).scene.restart();else this.scene.launch(key)}
  update(){this.scene.manager.getScenes(true).forEach(sc=>{const w=sc.physics&&sc.physics.world;if(!w||w.drawDebug===DBG&&(!DBG||w.debugGraphic))return;
@@ -140,7 +140,7 @@ class UI extends Phaser.Scene{constructor(){super('UI')}
 
 // ================= 타이틀 =================
 class Title extends Phaser.Scene{constructor(){super('Title')}
- preload(){this.load.image('bgT','assets/bg_trachea.png');['t1','t2','t3'].forEach(k=>this.load.image(k,'assets/'+k+'.png'))}
+ preload(){this.load.image('o2','assets/o2.png');this.load.image('bgT','assets/bg_trachea.png');['t1','t2','t3'].forEach(k=>this.load.image(k,'assets/'+k+'.png'))}
  create(){makeTex(this);if(!this.scene.isActive('UI'))this.scene.launch('UI');else this.scene.get('UI').reset();
   const sv=Save.load();
   this.add.text(W/2,140,'O₂ : 뇌까지',{...F,fontSize:'48px'}).setOrigin(.5);
@@ -184,13 +184,13 @@ class Prologue extends Phaser.Scene{constructor(){super('Prologue')}
 // ================= Stage 0 : 튜토리얼 =================
 class Stage0 extends Phaser.Scene{constructor(){super('Stage0')}
  create(){const ui=this.ui=this.scene.get('UI');ui.reset();
-  const sv=Save.load();this.cp=(sv&&sv.stage==='Stage0'&&sv.cp)||40;Save.set({stage:'Stage0',cp:this.cp}); // 진입 시 자동 저장
-  const WW=1700,cam=this.cameras.main;cam.setBackgroundColor('#13263a').setZoom(2).setBounds(0,0,WW,270);
+  this.cp=40;Save.set({stage:'Stage0'});
+  const WW=1700,cam=this.cameras.main;cam.setBackgroundColor('#13263a').setZoom(3).setBounds(0,0,WW,270);
   this.physics.world.gravity.y=900;this.physics.world.setBounds(0,0,WW,470);
   // 배경 (임시)
   for(let i=0;i<40;i++)this.add.circle(Math.random()*WW*.6,Math.random()*270,Phaser.Math.Between(6,26),0x9fe3ff,.06).setScrollFactor(.5);
   this.add.rectangle(WW/2,8,WW,16,0x2b4a63);
-  this.time.addEvent({delay:350,loop:true,callback:()=>{const x=cam.worldView.x+Math.random()*480,b=this.add.circle(x,280,Phaser.Math.Between(1,3),0xcff3ff,.5);
+  this.time.addEvent({delay:350,loop:true,callback:()=>{const x=cam.worldView.x+Math.random()*320,b=this.add.circle(x,280,Phaser.Math.Between(1,3),0xcff3ff,.5);
    this.tweens.add({targets:b,y:-10,x:x+Phaser.Math.Between(-20,20),duration:4000,onComplete:()=>b.destroy()})}});
   // 지형: 평지 → 낭떠러지 → 계단 → 적 → 낭떠러지 → 문
   const g=this.physics.add.staticGroup(),seg=(a,b,y)=>{for(let x=a;x<b;x+=16)for(let yy=y;yy<270;yy+=16)g.create(x+8,yy+8,yy===y?'tileT':'tile')};
@@ -199,8 +199,6 @@ class Stage0 extends Phaser.Scene{constructor(){super('Stage0')}
   p.body.setSize(26,26).setOffset(-1,-1);this.physics.add.collider(p,g);p.body.debugShowBody=false;
   this.pv=this.add.image(0,0,'o2').setDepth(5);this.events.on('postupdate',()=>(notchDbg(this),edgeSlide(this),this.hzs&&!this.dead&&hazHit(this)&&this.die(),1)&&this.pv.setPosition(this.p.x,this.p.y-(this.p.body.allowGravity?4:0)+Math.sin(this.time.now/250)*1.5).setFlipX(this.dir<0)); // 떠다니는 표시용
   cam.startFollow(p,true,.12,.12);
-  const f=this.physics.add.staticImage(860,G-12,'flag');
-  this.physics.add.overlap(p,f,()=>{if(this.cp!==860){this.cp=860;Save.set({stage:'Stage0',cp:860});ui.toast('체크포인트 저장')}});
   this.germ=this.physics.add.image(1080,G-10,'germ');this.germ.body.allowGravity=false; // 튜토리얼용: 움직이지 않음
   this.shots=this.physics.add.group({allowGravity:false});
   this.hzs=[this.germ];
@@ -217,7 +215,7 @@ class Stage0 extends Phaser.Scene{constructor(){super('Stage0')}
   if(ui.busy||this.dead){p.setVelocityX(0);return}
   const L=k.left.isDown||t.L,R=k.right.isDown||t.R;
   p.setVelocityX(L?-140:R?140:0);if(L)this.dir=-1;if(R)this.dir=1;
-  {const jh=k.up.isDown||this.k2.Z.isDown||t.J;if(jh&&p.body.blocked.down){p.setVelocityY(-360);this.jc=true}if(!jh&&this.jc&&p.body.velocity.y<0){p.setVelocityY(p.body.velocity.y*.4);this.jc=false}if(p.body.velocity.y>=0)this.jc=false}
+  {const jh=k.up.isDown||this.k2.Z.isDown||t.J;if(jh&&p.body.blocked.down){p.setVelocityY(-294);this.jc=true}if(!jh&&this.jc&&p.body.velocity.y<0){p.setVelocityY(p.body.velocity.y*.4);this.jc=false}if(p.body.velocity.y>=0)this.jc=false}
   if((this.k2.X.isDown||t.A)&&time>this.cd){this.cd=time+300;
    const s=this.shots.create(p.x+this.dir*10,p.y,'shot');s.setVelocityX(this.dir*320);this.time.delayedCall(500,()=>s.destroy())}
   if(p.y>290)return this.die();
@@ -227,7 +225,7 @@ class Stage0 extends Phaser.Scene{constructor(){super('Stage0')}
  die(){if(this.dead)return;this.dead=true;
   this.ui.death('사망',()=>{this.p.setPosition(this.cp,G-40).setVelocity(0,0);this.dead=false},900)}
  route(){this.ui.setHint('');this.ui.choose('입에 도착했다. 어디로 들어갈까?',[['기도로 들어간다',()=>this.go()],['피부를 통과한다',()=>this.skin()]])}
- skin(){this.ui.death('사망\n피부를 통과하지 못하고 흩어졌다',()=>{Save.set({stage:'Stage0',cp:40});this.scene.restart()},2000)}
+ skin(){this.ui.death('사망\n피부를 통과하지 못하고 흩어졌다',()=>{this.scene.restart()},2000)}
  go(){const cam=this.cameras.main;cam.fadeOut(600);
   cam.once('camerafadeoutcomplete',()=>this.scene.start('T1'))}
 }
@@ -238,9 +236,9 @@ const TMAPS={T1:{m:'t1',title:'Stage 1-1 기관',next:'T2'},T2:{m:'t2',title:'St
 class TStage extends Phaser.Scene{
  create(){const C=TMAPS[this.scene.key],M=MAPS[C.m],ui=this.ui=this.scene.get('UI');ui.reset();Save.set({stage:this.scene.key});
   const cam=this.cameras.main,MW=M.w,MH=M.h,g=M.g,R=g.length,CC=g[0].length,is=(r,c)=>r<0||c<0||r>=R||c>=CC||g[r][c]==='#';this.MH=MH;
-  cam.setBackgroundColor('#2a0f22').setZoom(2).setBounds(0,0,MW,MH);
+  cam.setBackgroundColor('#2a0f22').setZoom(3).setBounds(0,0,MW,MH);
   this.physics.world.gravity.y=900;this.physics.world.setBounds(0,0,MW,MH+300);
-  const sc=270/272,bw=1024*sc,k=Math.max(0,(bw-480)/(MW-480));this.add.image(240*(1-k),135,'bgT').setOrigin(0).setScale(sc).setScrollFactor(k,0).setDepth(-10);
+  const sc=180/272,bw=1024*sc,k=Math.max(0,(bw-320)/(MW-320));this.add.image(320*(1-k),180,'bgT').setOrigin(0).setScale(sc).setScrollFactor(k,0).setDepth(-10);
   this.add.image(0,0,C.m).setOrigin(0);
   const st=this.physics.add.staticGroup();
   for(let r=0;r<R;r++)for(let c=0;c<CC;c++)if(g[r][c]==='#'&&(!is(r-1,c)||!is(r+1,c)||!is(r,c-1)||!is(r,c+1)))st.add(this.add.zone(c*16+8,r*16+8,16,16));
@@ -268,7 +266,7 @@ class TStage extends Phaser.Scene{
   if(ui.busy||this.dead||this.done){p.setVelocityX(0);return}
   const gr=p.body.blocked.down,L=k.left.isDown||t.L,R=k.right.isDown||t.R;
   p.setVelocityX(L?-140:R?140:0);if(L)this.dir=-1;if(R)this.dir=1;
-  {const jh=k.up.isDown||this.k2.Z.isDown||t.J;if(jh&&gr){p.setVelocityY(-360);this.jc=true}if(!jh&&this.jc&&p.body.velocity.y<0){p.setVelocityY(p.body.velocity.y*.4);this.jc=false}if(p.body.velocity.y>=0)this.jc=false}
+  {const jh=k.up.isDown||this.k2.Z.isDown||t.J;if(jh&&gr){p.setVelocityY(-294);this.jc=true}if(!jh&&this.jc&&p.body.velocity.y<0){p.setVelocityY(p.body.velocity.y*.4);this.jc=false}if(p.body.velocity.y>=0)this.jc=false}
   if((this.k2.X.isDown||t.A)&&time>this.cd){this.cd=time+300;const s=this.shots.create(p.x+this.dir*10,p.y,'shot');s.setVelocityX(this.dir*320);this.time.delayedCall(500,()=>s.destroy())}
   if(p.y>this.MH+20)this.die();
  }
@@ -282,7 +280,7 @@ class T3 extends TStage{constructor(){super('T3')}}
 class Bronchi extends Phaser.Scene{constructor(){super('Bronchi')}
  create(){const ui=this.ui=this.scene.get('UI');ui.reset();Save.set({stage:'Bronchi'});
   const CW=25,CH=15,S=32,cam=this.cameras.main; // 미로 칸 수(홀수), 칸 크기
-  cam.setBackgroundColor('#2a1a2e').setZoom(2).setBounds(0,0,CW*S,CH*S);this.physics.world.setBounds(0,0,CW*S,CH*S);
+  cam.setBackgroundColor('#2a1a2e').setZoom(3).setBounds(0,0,CW*S,CH*S);this.physics.world.setBounds(0,0,CW*S,CH*S);
   // 시드 고정 미로 생성 (재귀 백트래킹) — 매번 같은 미로
   const rnd=new Phaser.Math.RandomDataGenerator(['bronchi']),m=[...Array(CH)].map(()=>Array(CW).fill(1)),st=[[1,1]];m[1][1]=0;
   while(st.length){const [x,y]=st[st.length-1],nb=[[2,0],[-2,0],[0,2],[0,-2]].map(([dx,dy])=>[x+dx,y+dy,x+dx/2,y+dy/2])
@@ -318,7 +316,7 @@ class Cut21 extends Phaser.Scene{constructor(){super('Cut21')}
 // ================= Stage 3-2 : 심장 (NPC·스토리 힌트 예정) =================
 class Heart extends Phaser.Scene{constructor(){super('Heart')}
  create(){const ui=this.ui=this.scene.get('UI');ui.reset();Save.set({stage:'Heart'}); // 진입 시 자동 저장
-  const WW=2400,cam=this.cameras.main;cam.setBackgroundColor('#3a0f1a').setZoom(2).setBounds(0,0,WW,270);
+  const WW=2400,cam=this.cameras.main;cam.setBackgroundColor('#3a0f1a').setZoom(3).setBounds(0,0,WW,270);
   this.physics.world.gravity.y=900;this.physics.world.setBounds(0,0,WW,470);
   const g=this.physics.add.staticGroup();
   for(let x=0;x<WW;x+=16)for(let yy=G;yy<270;yy+=16)g.create(x+8,yy+8,yy===G?'tileT':'tile').setTint(0xff9aa8);
@@ -336,51 +334,51 @@ class Heart extends Phaser.Scene{constructor(){super('Heart')}
   if(ui.busy||this.done){p.setVelocityX(0);return}
   const L=k.left.isDown||t.L,R=k.right.isDown||t.R;
   p.setVelocityX(L?-140:R?140:0);if(L)this.dir=-1;if(R)this.dir=1;
-  {const jh=k.up.isDown||this.kZ.isDown||t.J;if(jh&&p.body.blocked.down){p.setVelocityY(-360);this.jc=true}if(!jh&&this.jc&&p.body.velocity.y<0){p.setVelocityY(p.body.velocity.y*.4);this.jc=false}if(p.body.velocity.y>=0)this.jc=false}
+  {const jh=k.up.isDown||this.kZ.isDown||t.J;if(jh&&p.body.blocked.down){p.setVelocityY(-294);this.jc=true}if(!jh&&this.jc&&p.body.velocity.y<0){p.setVelocityY(p.body.velocity.y*.4);this.jc=false}if(p.body.velocity.y>=0)this.jc=false}
  }
 }
 
 // ================= 혈관 스테이지 공통 : 강제 스크롤·정지 게이지·갈림길·합류 =================
 // ev: 합류 연출 (거리 at에서 등장, 지나가면 현재 혈관 이름 변경) — 폐정맥은 갈라지지 않고 합쳐지므로 선택 없음
 const VCFG={
- Vein:{title:'Stage 3-1 폐정맥',target:'좌심방',bg:'#3d1430',speed:150,intro:true,forks:[],start:'가쪽바닥구역정맥 (V9)',
+ Vein:{title:'Stage 3-1 폐정맥',target:'좌심방',bg:'#3d1430',speed:100,intro:true,forks:[],start:'가쪽바닥구역정맥 (V9)',
   // 잠정 경로(오른폐 아래엽) — 구현 전 해부학 재검증 필요
-  ev:[{at:800,side:'D',name:'다른 바닥구역정맥들 (V7·V8·V10) 합류',now:'바닥정맥줄기'},
-      {at:1800,side:'U',name:'상구역정맥 (V6) 합류',now:'우하폐정맥'}],
-  end:2800,endName:'좌심방',next:'Heart',back:'폐'},
- Vessel:{title:'Stage 3-3 대동맥·동맥',target:'오른중대뇌동맥 상부분지',bg:'#5a1220',speed:180,intro:false,forks:FORKS,
+  ev:[{at:533,side:'D',name:'다른 바닥구역정맥들 (V7·V8·V10) 합류',now:'바닥정맥줄기'},
+      {at:1200,side:'U',name:'상구역정맥 (V6) 합류',now:'우하폐정맥'}],
+  end:1867,endName:'좌심방',next:'Heart',back:'폐'},
+ Vessel:{title:'Stage 3-3 대동맥·동맥',target:'오른중대뇌동맥 상부분지',bg:'#5a1220',speed:120,intro:false,forks:FORKS,
   ev:[],end:0,endName:'뇌모세혈관',next:'Title',back:'심장'}};
 class Vessel extends Phaser.Scene{constructor(key){super(key||'Vessel')}
  create(){const c=this.c=VCFG[this.scene.key];Save.set({stage:this.scene.key});const ui=this.ui=this.scene.get('UI');ui.reset();
-  const VW=480,VH=270,S12={...F,fontSize:'12px',strokeThickness:2},L12={...LB,fontSize:'12px',strokeThickness:2,padding:{x:3,y:1}};this.VW=VW;this.L12=L12;this.S12=S12;
-  this.cameras.main.setBackgroundColor(c.bg).setZoom(2).setBounds(0,0,VW,VH);this.top=30;this.bot=VH-30;this.mid=VH/2;
+  const VW=320,VH=180,S12={...F,fontSize:'12px',strokeThickness:2},L12={...LB,fontSize:'12px',strokeThickness:2,padding:{x:3,y:1}};this.VW=VW;this.L12=L12;this.S12=S12;
+  this.cameras.main.setBackgroundColor(c.bg).setZoom(3).setBounds(0,0,VW,VH);this.top=20;this.bot=VH-20;this.mid=VH/2;
   this.dots=[];for(let i=0;i<50;i++){const d=this.add.circle(Math.random()*VW,Phaser.Math.Between(this.top,this.bot),Phaser.Math.Between(1,3),0xff8a8a,.25);d.k=.4+Math.random()*.6;this.dots.push(d)}
-  this.add.rectangle(VW/2,15,VW,30,0x9b2c3a).setDepth(8);this.add.rectangle(VW/2,VH-15,VW,30,0x9b2c3a).setDepth(8);
-  this.rbc=this.add.image(100,this.mid,'rbc').setDepth(5);this.o=this.add.image(100,this.mid-12,'o2').setDepth(6);
-  Object.assign(this,{gauge:1,stopping:false,lock:false,idx:0,spawned:0,dist:0,nextFork:c.forks.length?700:1e9,lastFork:-999,nextClot:250,objs:[],running:false,forkTut:false,evI:0,ended:false,cur:c.start||''});
-  this.add.text(10,9,'정지',S12).setDepth(9);
-  this.add.rectangle(36,15,102,9,0x000000).setOrigin(0,.5).setDepth(9);
-  this.gb=this.add.rectangle(37,15,100,7,0x66ccff).setOrigin(0,.5).setDepth(9);
-  this.add.text(VW-10,33,'목표: '+c.target,S12).setOrigin(1,0).setDepth(9);
-  this.info=this.add.text(VW-10,VH-23,'',S12).setOrigin(1,0).setDepth(9);
+  this.add.rectangle(VW/2,10,VW,20,0x9b2c3a).setDepth(8);this.add.rectangle(VW/2,VH-10,VW,20,0x9b2c3a).setDepth(8);
+  this.rbc=this.add.image(70,this.mid,'rbc').setDepth(5);this.o=this.add.image(70,this.mid-12,'o2').setDepth(6);
+  Object.assign(this,{gauge:1,stopping:false,lock:false,idx:0,spawned:0,dist:0,nextFork:c.forks.length?467:1e9,lastFork:-999,nextClot:167,objs:[],running:false,forkTut:false,evI:0,ended:false,cur:c.start||''});
+  this.add.text(8,4,'정지',S12).setDepth(9);
+  this.add.rectangle(36,10,102,9,0x000000).setOrigin(0,.5).setDepth(9);
+  this.gb=this.add.rectangle(37,10,100,7,0x66ccff).setOrigin(0,.5).setDepth(9);
+  this.add.text(VW-6,23,'목표: '+c.target,S12).setOrigin(1,0).setDepth(9);
+  this.info=this.add.text(VW-6,VH-17,'',S12).setOrigin(1,0).setDepth(9);
   this.k=this.input.keyboard.createCursorKeys();this.kS=this.input.keyboard.addKey('S');
   ui.pad([['U',90,H-190,'▲'],['D',90,H-80,'▼'],['S',W-100,H-110,'정지']]);
   ui.setStage(c.title);const go=()=>this.running=true;
   if(c.intro)ui.notice('▲▼ : 위아래로 이동\n정지 : 혈류를 잠시 멈춰요 (최대 2초)\n정지를 시작할 때마다 게이지가 추가로 닳아요\n\n아무 키나 눌러 시작',go);else go();
  }
  spawnFork(){let [ok,ng]=this.c.forks[this.spawned++];if(Array.isArray(ng))ng=Phaser.Utils.Array.GetRandom(ng);const up=Math.random()<.5,x=this.VW+20;
-  const div=this.add.rectangle(x,this.mid,180,18,0x9b2c3a).setOrigin(0,.5).setDepth(4);
-  const a=this.add.text(x+10,this.mid-35,up?ok:ng,this.L12).setOrigin(0,.5).setDepth(7),b=this.add.text(x+10,this.mid+35,up?ng:ok,this.L12).setOrigin(0,.5).setDepth(7);
-  this.objs.push({type:'fork',x,w:180,ans:up?'U':'D',done:false,parts:[[div,0],[a,10],[b,10]]});this.lastFork=this.dist}
+  const div=this.add.rectangle(x,this.mid,120,18,0x9b2c3a).setOrigin(0,.5).setDepth(4);
+  const a=this.add.text(x+10,this.mid-40,up?ok:ng,this.L12).setOrigin(0,.5).setDepth(7),b=this.add.text(x+10,this.mid+40,up?ng:ok,this.L12).setOrigin(0,.5).setDepth(7);
+  this.objs.push({type:'fork',x,w:120,ans:up?'U':'D',done:false,parts:[[div,0],[a,10],[b,10]]});this.lastFork=this.dist}
  spawnClot(){const y=Phaser.Math.Between(this.top+15,this.bot-15);
   this.objs.push({type:'clot',x:this.VW+20,w:30,y,parts:[[this.add.image(this.VW+20,y,'clot').setScale(.8).setDepth(4),0]]})}
  spawnMerge(e){const x=this.VW+20,up=e.side==='U',y=up?this.top:this.bot;
   const v=this.add.rectangle(x,y,70,35,0x7a1f30).setOrigin(0,up?1:0).setDepth(9).setStrokeStyle(2,0x9b2c3a);
   const l=this.add.text(x,up?this.top+12:this.bot-12,e.name,this.L12).setOrigin(0,.5).setDepth(9);
   this.objs.push({type:'merge',x,w:150,now:e.now,done:false,parts:[[v,0],[l,0]]})}
- spawnEnd(){const x=this.VW+20,r=this.add.rectangle(x,this.mid,300,this.bot-this.top,0xb03048).setOrigin(0,.5).setDepth(3);
+ spawnEnd(){const x=this.VW+20,r=this.add.rectangle(x,this.mid,200,this.bot-this.top,0xb03048).setOrigin(0,.5).setDepth(3);
   const l=this.add.text(x+20,this.mid,this.c.endName,{...this.S12,fontSize:'24px',strokeThickness:3}).setOrigin(0,.5).setDepth(7);
-  this.objs.push({type:'end',x,w:300,done:false,parts:[[r,0],[l,20]]})}
+  this.objs.push({type:'end',x,w:200,done:false,parts:[[r,0],[l,20]]})}
  update(time,delta){const c=this.c,dt=Math.min(delta,50)/1000;
   const dg=this.dg&&this.dg.active?this.dg:(this.dg=this.add.graphics().setDepth(1e6));dg.clear();
   if(DBG){dg.lineStyle(1,0xff3333).strokeRect(this.rbc.x-13,this.rbc.y-10,26,20);this.objs.forEach(o=>{if(o.type==='clot')dg.lineStyle(1,0xff3333).strokeRect(o.x-12,o.y-12,24,24);if(o.type==='fork')dg.lineStyle(1,0x00ffff).strokeRect(o.x,this.mid-20,o.w,40)})}
@@ -393,21 +391,21 @@ class Vessel extends Phaser.Scene{constructor(key){super(key||'Vessel')}
   if(this.stopping){this.gauge-=dt/2;if(this.gauge<=0){this.gauge=0;this.stopping=false;this.lock=true}}
   else this.gauge=Math.min(1,this.gauge+dt*.25);
   this.gb.fillColor=this.stopping?0xffcc33:0x66ccff;
-  const v=this.stopping?0:c.speed+this.idx*10;
-  let y=this.rbc.y+((k.down.isDown||t.D)-(k.up.isDown||t.U))*130*dt;
+  const v=this.stopping?0:c.speed+this.idx*7;
+  let y=this.rbc.y+((k.down.isDown||t.D)-(k.up.isDown||t.U))*87*dt;
   y=Phaser.Math.Clamp(y,this.top+14,this.bot-14);this.rbc.y=y;this.o.y=y-12;
   this.dots.forEach(d=>{d.x-=v*d.k*dt;if(d.x<-5)d.x=this.VW+5});
   this.dist+=v*dt;
-  if(this.spawned<c.forks.length&&this.dist>=this.nextFork){this.spawnFork();this.nextFork+=575}
+  if(this.spawned<c.forks.length&&this.dist>=this.nextFork){this.spawnFork();this.nextFork+=383}
   const e=c.ev[this.evI];if(e&&this.dist>=e.at){this.evI++;this.spawnMerge(e)}
   if(c.end&&!this.ended&&this.dist>=c.end){this.ended=true;this.spawnEnd()}
-  const nearEnd=c.end&&this.dist>c.end-250;
-  if(this.dist>=this.nextClot){if(!nearEnd&&this.nextFork-this.dist>130&&this.dist-this.lastFork>210)this.spawnClot();this.nextClot+=150+Math.random()*125}
+  const nearEnd=c.end&&this.dist>c.end-167;
+  if(this.dist>=this.nextClot){if(!nearEnd&&this.nextFork-this.dist>87&&this.dist-this.lastFork>140)this.spawnClot();this.nextClot+=100+Math.random()*83}
   for(const o of this.objs){o.x-=v*dt;o.parts.forEach(([g,dx])=>g.x=Math.round(o.x+dx));
    if(o.type==='clot'&&Math.abs(o.x-this.rbc.x)<25&&Math.abs(o.y-y)<22)return this.fail('혈전에 부딪혔다!');
    if(o.type==='merge'&&!o.done&&o.x<=this.rbc.x){o.done=true;this.cur=o.now;this.ui.toast(o.now)}
    if(o.type==='end'&&!o.done&&o.x<=this.rbc.x+15){o.done=true;return this.clear()}
-   if(o.type==='fork'&&!this.forkTut&&o.x<=this.rbc.x+150){this.forkTut=true;this.running=false;
+   if(o.type==='fork'&&!this.forkTut&&o.x<=this.rbc.x+100){this.forkTut=true;this.running=false;
     return this.ui.notice(`갈림길이에요!\n목표(${c.target})로 가는\n혈관 이름이 적힌 쪽으로 들어가세요\n틀리면 ${c.back}(으)로 되돌아가요\n\n아무 키나 눌러 계속`,()=>this.running=true)}
    if(o.type==='fork'&&!o.done&&o.x<=this.rbc.x+20){o.done=true;
     if(Math.abs(y-this.mid)<20)return this.fail('혈관 벽에 부딪혔다!');
